@@ -84,9 +84,10 @@
       ${field("miles", "Miles now", 'inputmode="numeric"', true)}
       <button class="btn gold wide" type="submit">Add my car</button></form>`;
   }
+  const qty = p => p.qty == null ? "" : ` ×${p.qty}`;
   function kits(list) {
     if (!list || !list.length) return "";
-    return `<article class="card"><div class="head"><b>Parts kits</b><span class="small">FCP Euro, lifetime warranty</span></div>${list.map(j => `<div class="kit"><b>${esc(j.name)}</b>${j.kit ? `<a href="${esc(j.kit.url)}" rel="noopener">Whole kit ${esc(j.kit.sku)} · $${Number(j.kit.price || 0).toFixed(2)}</a>` : ""}${(j.parts || []).map(p => p.url ? `<a href="${esc(p.url)}" rel="noopener">${esc(p.name)} ×${p.qty || 1} · ${esc(p.pn)}</a>` : `<span class="small">${esc(p.name)} ×${p.qty || 1} · ${esc(p.pn)} (in kit)</span>`).join("")}${(j.extras || []).map(e => `<a href="${esc(e.url)}" rel="noopener">+ ${esc(e.name)} ×${e.qty || 1} · ${esc(e.pn)}</a>`).join("")}</div>`).join("")}</article>`;
+    return `<article class="card"><div class="head"><b>Parts kits</b><span class="small">FCP Euro, lifetime warranty</span></div>${list.map(j => `<div class="kit"><b>${esc(j.name)}</b>${j.kit ? `<a href="${esc(j.kit.url)}" rel="noopener">Whole kit ${esc(j.kit.sku)} · $${Number(j.kit.price || 0).toFixed(2)}</a>` : ""}${j.status ? `<span class="small">${esc(j.status)}</span>` : ""}${(j.parts || []).map(p => p.url ? `<a href="${esc(p.url)}" rel="noopener">${esc(p.name)}${qty(p)} · ${esc(p.pn)}</a>` : `<span class="small">${esc(p.name)}${qty(p)} · ${esc(p.pn)}${j.kit ? " (in kit)" : ""}</span>`).join("")}${(j.extras || []).map(e => `<a href="${esc(e.url)}" rel="noopener">+ ${esc(e.name)}${qty(e)} · ${esc(e.pn)}</a>`).join("")}${(j.skipped || []).map(x => `<span class="small">Skipped: ${esc(x.name)} · ${esc(x.pn)}</span>`).join("")}</div>`).join("")}</article>`;
   }
   function myCar(c) {
     const mine = !ME.admin || c.owner === ME.user.name;
