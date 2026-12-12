@@ -331,6 +331,19 @@
       ]
     },
     {
+      "date": "2025-01",
+      "miles": null,
+      "raw": "part ordered 2025-01-08 (FCP); install date and miles not given",
+      "jobs": [
+        {
+          "name": "Upper radiator hose replaced",
+          "system": "cooling",
+          "type": "corrective",
+          "parts": "CRP-CHR0406R"
+        }
+      ]
+    },
+    {
       "date": "2025-11-26",
       "miles": 157500,
       "jobs": [
@@ -379,15 +392,10 @@
     {
       "date": null,
       "miles": null,
-      "raw": "radiator and upper hose replaced (owner, 2026-12-11; date, miles and brand not given)",
+      "raw": "radiator replaced (owner, 2026-12-11; date, miles and brand not given)",
       "jobs": [
         {
           "name": "Radiator replaced",
-          "system": "cooling",
-          "type": "corrective"
-        },
-        {
-          "name": "Upper radiator hose replaced",
           "system": "cooling",
           "type": "corrective"
         }
