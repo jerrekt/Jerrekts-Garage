@@ -68,6 +68,62 @@
      "realoem": "https://www.realoem.com/bmw/enUS/showparts?id=CD93-USA-02-1997-E36-BMW-M3&diagId=11_6149"
     }
    ]
+  },
+  {
+   "id": "e90-cooling",
+   "name": "Thermostat and cooling (E90 328i)",
+   "system": "Cooling",
+   "fits": "2011 E90 328i N51. Thermostat number from FCP's 328i diagram; hose fitment flagged below",
+   "status": "planned 2026-12-11: pressure test first, then thermostat; water pump skipped",
+   "kit": null,
+   "parts": [
+    {
+     "name": "Thermostat (Mahle Behr $96.48 or Wahler; brand not confirmed)",
+     "qty": 1,
+     "brand": null,
+     "pn": "11537549476",
+     "price": 100.28,
+     "url": "https://www.fcpeuro.com/products/bmw-thermostat-11537549476"
+    },
+    {
+     "name": "Thermostat bolt (count not checked)",
+     "qty": null,
+     "brand": "Genuine BMW",
+     "pn": "07119905400",
+     "price": 2.18,
+     "url": "https://www.fcpeuro.com/products/bmw-hex-bolt-with-washer-07119905400"
+    },
+    {
+     "name": "BMW coolant, about 2 gal",
+     "qty": null,
+     "brand": "Genuine BMW",
+     "pn": "82141467704",
+     "price": null,
+     "url": null
+    }
+   ],
+   "extras": [
+    {
+     "name": "Coolant temp sensor (optional)",
+     "qty": 1,
+     "pn": "VDO-A2C59507585",
+     "each": null,
+     "url": "https://www.fcpeuro.com/products?keywords=VDO-A2C59507585"
+    },
+    {
+     "name": "Coolant hose, thermostat to pump, only if the pressure test shows a leak. FCP says this number is N54/N55; N51 hose may be 11537521049",
+     "qty": 1,
+     "pn": "11537545665",
+     "each": 17.26,
+     "url": "https://www.fcpeuro.com/products/bmw-engine-coolant-hose-thermostat-to-water-pump-rein-crp-che0475"
+    }
+   ],
+   "skipped": [
+    {
+     "name": "Water pump (still runs; owner put it at $400)",
+     "pn": "11517632426"
+    }
+   ]
   }
  ]
 }
