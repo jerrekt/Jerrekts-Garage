@@ -7,7 +7,8 @@
     "engine": "N51 (SULEV N52), 3.0 L straight six",
     "notes": [
       "Timing chain, no service interval; there is no timing belt on the N51.",
-      "Serpentine belt 11287628650 (6PK1990); OEM kit 11288624196 with tensioner and pulleys, tensioner every 40k to 60k mi."
+      "Serpentine belt 11287628650 (6PK1990); OEM kit 11288624196 with tensioner and pulleys, tensioner every 40k to 60k mi.",
+      "Cooling job open (2026-12-11): pressure test first, replace leaking hoses, then thermostat 11537549476 with new bolts and BMW coolant. Water pump 11517632426 skipped, still runs."
     ],
     "plans": {
       "Oil change": {
@@ -372,6 +373,23 @@
           "name": "Oil change 5W-40 Mobil 1 European Car Formula",
           "system": "engine",
           "type": "preventive"
+        }
+      ]
+    },
+    {
+      "date": null,
+      "miles": null,
+      "raw": "radiator and upper hose replaced (owner, 2026-12-11; date, miles and brand not given)",
+      "jobs": [
+        {
+          "name": "Radiator replaced",
+          "system": "cooling",
+          "type": "corrective"
+        },
+        {
+          "name": "Upper radiator hose replaced",
+          "system": "cooling",
+          "type": "corrective"
         }
       ]
     }
