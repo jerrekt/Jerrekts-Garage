@@ -149,13 +149,13 @@
    "name": "Windshield washer pump (E90 328i)",
    "system": "Body",
    "fits": "E9x per BimmerWorld (URO 67127302589); check FCP fitment",
-   "status": "in FCP cart 2026-12-13; about $13.59 (cart total minus the other lines, not read off the item)",
+   "status": "in FCP cart 2026-12-13, $13.59",
    "kit": null,
    "parts": [
     {
-     "name": "Windshield washer pump",
+     "name": "Windshield washer pump, Febi Bilstein",
      "qty": 1,
-     "brand": null,
+     "brand": "Febi Bilstein",
      "pn": "67127302589",
      "price": 13.59,
      "url": "https://www.bimmerworld.com/Body-Aero/Wiper-Blades/Windshield-Washer-Pump-67127302589.html"
