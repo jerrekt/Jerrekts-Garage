@@ -8,7 +8,8 @@
     "notes": [
       "Timing chain, no service interval; there is no timing belt on the N51.",
       "Serpentine belt 11287628650 (6PK1990); OEM kit 11288624196 with tensioner and pulleys, tensioner every 40k to 60k mi.",
-      "Cooling job open (2026-12-11): pressure test first, replace leaking hoses, then thermostat 11537549476 with new bolts and BMW coolant. Water pump 11517632426 skipped, still runs."
+      "Cooling job open (2026-12-11): pressure test first, replace leaking hoses, then thermostat 11537549476 with new bolts and BMW coolant. Water pump 11517632426 skipped, still runs.",
+      "Known issue (2026-12-13): rotors warped for a while; deferred until the next pad job. Last rotors and pads at about 114k (2020-12)."
     ],
     "plans": {
       "Oil change": {
