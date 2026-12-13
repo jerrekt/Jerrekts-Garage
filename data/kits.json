@@ -74,7 +74,7 @@
    "name": "Thermostat and cooling (E90 328i)",
    "system": "Cooling",
    "fits": "2011 E90 328i N51. Thermostat number from FCP's 328i diagram; hose fitment flagged below",
-   "status": "in FCP cart 2026-12-12 (not checked out): $115.29 + $11.53 tax = $126.82. Pressure test first; water pump skipped",
+   "status": "in FCP cart R239344012 with the belt kit and washer pump: $237.26 + $23.73 tax = $260.99 (2026-12-13, not checked out). Pressure test first; water pump skipped",
    "kit": null,
    "parts": [
     {
@@ -129,6 +129,39 @@
      "pn": "11537545665"
     }
    ]
+  },
+  {
+   "id": "e90-drive-belt",
+   "name": "Serpentine belt kit (E90 328i)",
+   "system": "Engine",
+   "fits": "2011 E90 328i N51 (FCP: confirmed fitment, 2026-12-13)",
+   "status": "adding to the FCP cart 2026-12-13; last belt at 105k (2019)",
+   "kit": {
+    "sku": "11287628650KT",
+    "price": 108.38,
+    "url": "https://www.fcpeuro.com/BMW-parts/328i/"
+   },
+   "parts": [],
+   "extras": []
+  },
+  {
+   "id": "e90-washer-pump",
+   "name": "Windshield washer pump (E90 328i)",
+   "system": "Body",
+   "fits": "E9x per BimmerWorld (URO 67127302589); check FCP fitment",
+   "status": "in FCP cart 2026-12-13, $13.59",
+   "kit": null,
+   "parts": [
+    {
+     "name": "Windshield washer pump, Febi Bilstein",
+     "qty": 1,
+     "brand": "Febi Bilstein",
+     "pn": "67127302589",
+     "price": 13.59,
+     "url": "https://www.bimmerworld.com/Body-Aero/Wiper-Blades/Windshield-Washer-Pump-67127302589.html"
+    }
+   ],
+   "extras": []
   }
  ]
 }
