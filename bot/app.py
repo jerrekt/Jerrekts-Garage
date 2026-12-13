@@ -194,13 +194,25 @@ DEFAULT_PLANS = [  # placeholders until the owner sets their own; same as the mo
     ("Alignment", "alignment", 12000, None, 0),
     ("Brake pads", "pads", 30000, None, 1),
     ("Drive belt and tensioner", "belt", 60000, None, 0),
+    # set PSI from the door placard; "|" separates the words that count as this job in a log
+    ("Tire pressure (check and air up)", "tire pressure|air up|aired up|air in tires", None, 1, 1),
 ]
+
+
+_plans_filled: set[str] = set()
 
 
 def db() -> sqlite3.Connection:
     con = sqlite3.connect(CFG.db_path, timeout=5)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    if CFG.db_path not in _plans_filled:
+        # plans added to the defaults later reach every existing car (never overwrites the owner's own)
+        for job, match, mi, mo, safe in DEFAULT_PLANS:
+            con.execute("INSERT OR IGNORE INTO plans(car_id, job, match, miles, months, safety) "
+                        "SELECT id, ?, ?, ?, ?, ? FROM cars", (job, match, mi, mo, safe))
+        con.commit()
+        _plans_filled.add(CFG.db_path)
     return con
 
 
@@ -389,9 +401,12 @@ def due_list(con, car_id: str, today: date | None = None) -> list[dict]:
     plans = con.execute("SELECT * FROM plans WHERE car_id=? ORDER BY job", (car_id,)).fetchall()
     out = []
     for p in plans:
-        last = con.execute("""SELECT v.on_date, v.miles FROM jobs j JOIN visits v ON v.id=j.visit_id
-            WHERE v.car_id=? AND lower(j.name) LIKE ? ORDER BY v.miles DESC, v.at DESC LIMIT 1""",
-                           (car_id, f"%{p['match']}%")).fetchone()
+        words = [w for w in p["match"].split("|") if w]
+        # time-only plans (no miles) go by the latest date, so a check logged without mileage still counts
+        order = "v.miles DESC, v.at DESC" if p["miles"] else "v.on_date DESC, v.at DESC"
+        last = con.execute(f"""SELECT v.on_date, v.miles FROM jobs j JOIN visits v ON v.id=j.visit_id
+            WHERE v.car_id=? AND ({" OR ".join("lower(j.name) LIKE ?" for _ in words)}) ORDER BY {order} LIMIT 1""",
+                           (car_id, *(f"%{w}%" for w in words))).fetchone()
         item = {"job": p["job"], "miles": p["miles"], "months": p["months"], "safety": bool(p["safety"])}
         if last is None:
             item.update(status="unknown", label="No record", text="Never logged", last=None)
@@ -408,7 +423,10 @@ def due_list(con, car_id: str, today: date | None = None) -> list[dict]:
             dd = ld + timedelta(days=round(p["months"] * 30.44))
             days = (dd - today).days
             worst = min(worst, days / (p["months"] * 30.44))
-            parts.append(f"{abs(days) // 30} months over" if days < 0 else f"by {dd.strftime('%b %Y')}")
+            if days < 0:
+                parts.append(f"{-days} days over" if days > -30 else f"{-days // 30} months over")
+            else:
+                parts.append(f"by {dd.strftime('%b %-d') if p['months'] < 3 else dd.strftime('%b %Y')}")
             if days >= 0 and (eta is None or dd <= eta):
                 eta, by_pace = dd, False
         if not parts:
@@ -427,8 +445,11 @@ def due_list(con, car_id: str, today: date | None = None) -> list[dict]:
 
 
 def next_due_for(con, car_id: str, job: str) -> str:
+    j = job.lower()
+    hits = {p["job"] for p in con.execute("SELECT job, match FROM plans WHERE car_id=?", (car_id,))
+            if any(w and w in j for w in p["match"].split("|"))}
     for d in due_list(con, car_id):
-        if d["status"] != "unknown" and d["job"].lower().split()[0] in job.lower():
+        if d["status"] != "unknown" and d["job"] in hits:
             return d["text"]
     return ""
 

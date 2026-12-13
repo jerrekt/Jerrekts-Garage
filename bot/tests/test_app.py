@@ -213,3 +213,23 @@ def test_remove_deletes_log(env):
     with mod.db() as con:
         assert con.execute("SELECT count(*) FROM visits").fetchone()[0] == 0
         assert con.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
+
+
+def test_tire_pressure_monthly_and_backfilled(env):
+    mod, key = env
+    c = TestClient(mod.app)
+    cmd(c, key, ADMIN, "addcar", name="Toyota 4Runner", chassis="4runner", miles=100000)
+    # a car made before the tire plan existed gets it on the next start
+    with mod.db() as con:
+        con.execute("DELETE FROM plans WHERE car_id='4runner' AND job LIKE 'Tire pressure%'")
+    mod._plans_filled.clear()
+    with mod.db() as con:
+        assert con.execute("SELECT months, safety FROM plans WHERE car_id='4runner' AND job LIKE 'Tire pressure%'").fetchone()[:] == (1, 1)
+    cmd(c, key, ADMIN, "log", car="4runner", job="Aired up tires", date="2026-11-20")
+    with mod.db() as con:
+        items = {d["job"]: d for d in mod.due_list(con, "4runner", today=date(2026, 12, 1))}
+        tp = items["Tire pressure (check and air up)"]
+        assert tp["status"] == "ok" and tp["text"].startswith("by Dec 20")
+        items = {d["job"]: d for d in mod.due_list(con, "4runner", today=date(2026, 12, 30))}
+        tp = items["Tire pressure (check and air up)"]
+        assert tp["status"] == "overdue" and tp["text"] == "10 days over" and tp["safety"]
