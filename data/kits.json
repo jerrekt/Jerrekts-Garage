@@ -74,11 +74,11 @@
    "name": "Thermostat and cooling (E90 328i)",
    "system": "Cooling",
    "fits": "2011 E90 328i N51. Thermostat number from FCP's 328i diagram; hose fitment flagged below",
-   "status": "in FCP cart R239344012 with the belt kit and washer pump: $237.26 + $23.73 tax = $260.99 (2026-12-13, not checked out). Pressure test first; water pump skipped",
+   "status": "bought 2026-12-13, FCP order R239344012 ($260.99, delivered); not installed yet. Pressure test first; water pump skipped",
    "kit": null,
    "parts": [
     {
-     "name": "Thermostat assembly",
+     "name": "Thermostat assembly (FCP SKU MAH-TM1497)",
      "qty": 1,
      "brand": "Mahle",
      "pn": "11537549476",
@@ -94,7 +94,7 @@
      "url": "https://www.fcpeuro.com/products/bmw-hex-bolt-with-washer-07119905400"
     },
     {
-     "name": "Coolant hose, N51 (E90)",
+     "name": "Coolant hose, N51 (E90) (FCP SKU CRP-CHE0409)",
      "qty": 1,
      "brand": "Rein",
      "pn": "11537521049",
@@ -107,6 +107,14 @@
      "brand": "Valvoline Zerex",
      "pn": "Zerex G48",
      "price": null,
+     "url": null
+    },
+    {
+     "name": "Upper radiator hose, replacement for the leaking one (FCP order R424732223)",
+     "qty": 1,
+     "brand": "CRP",
+     "pn": "CRP-CHR0406R",
+     "price": 31.66,
      "url": null
     }
    ],
@@ -135,7 +143,7 @@
    "name": "Serpentine belt kit (E90 328i)",
    "system": "Engine",
    "fits": "2011 E90 328i N51 (FCP: confirmed fitment, 2026-12-13)",
-   "status": "adding to the FCP cart 2026-12-13; last belt at 105k (2019)",
+   "status": "bought 2026-12-13, FCP order R239344012 (delivered); not installed yet",
    "kit": {
     "sku": "11287628650KT",
     "price": 108.38,
@@ -149,7 +157,7 @@
    "name": "Windshield washer pump (E90 328i)",
    "system": "Body",
    "fits": "E9x per BimmerWorld (URO 67127302589); check FCP fitment",
-   "status": "in FCP cart 2026-12-13, $13.59",
+   "status": "bought 2026-12-13, FCP order R239344012 (FEB-26495, delivered); not installed yet",
    "kit": null,
    "parts": [
     {
@@ -159,6 +167,25 @@
      "pn": "67127302589",
      "price": 13.59,
      "url": "https://www.bimmerworld.com/Body-Aero/Wiper-Blades/Windshield-Washer-Pump-67127302589.html"
+    }
+   ],
+   "extras": []
+  },
+  {
+   "id": "e90-brake-fluid",
+   "name": "Brake fluid flush (E90 328i)",
+   "system": "Brakes",
+   "fits": "DOT 4 low viscosity",
+   "status": "bought 2026-12-13, FCP order R424732223 ($70.60 with the upper hose; out for delivery 2026-12-17); not done yet",
+   "kit": null,
+   "parts": [
+    {
+     "name": "ATE DOT 4 SL.6 brake fluid, 1 L",
+     "qty": 2,
+     "brand": "ATE",
+     "pn": "ATE-706402",
+     "price": 32.52,
+     "url": null
     }
    ],
    "extras": []
