@@ -1,0 +1,102 @@
+{
+  "car": {
+    "id": "e46",
+    "name": "BMW E46 330Ci Convertible",
+    "chassis": "e46",
+    "year": 2001,
+    "engine": "M54B30, 3.0 L straight six",
+    "notes": [
+      "Manual soft top. Swapped from automatic to a Getrag manual. Welded differential, drift car.",
+      "Known issue (2026-12-21): engine runs rough, cause not diagnosed. Codes on file (undated scans): confirmed P0365, P0600, P1135, P1152; pending P0102, P1138, P1156.",
+      "Known issue (2026-12-21): speedometer sensor needed, front hubs believed stripped, new suspension needed.",
+      "Getting a new interior (bucket seats considered), a stock-style short shifter and a widebody later."
+    ]
+  },
+  "source": "Owner's cost note (dated 2025-09-02), parts draft, FCP Euro order 2025-11-29 and messages 2026-12-21. The cost note does not name the car; read as the E46 because its parts and codes fit. Dates are the note's or order's, not install dates.",
+  "visits": [
+    {
+      "date": "2025-09-02",
+      "miles": null,
+      "raw": "parts from the owner's cost note dated 2025-09-02; install dates and miles not given",
+      "jobs": [
+        {
+          "name": "Oil pan gasket",
+          "system": "engine",
+          "type": "corrective"
+        },
+        {
+          "name": "Front control arm bushings (pressed in)",
+          "system": "suspension",
+          "type": "corrective"
+        },
+        {
+          "name": "Camshaft position sensor, exhaust side",
+          "system": "engine",
+          "type": "corrective",
+          "parts": "VDO"
+        },
+        {
+          "name": "Hood release cables",
+          "system": "body",
+          "type": "corrective"
+        },
+        {
+          "name": "Door mouldings, mirror, kidney grilles, headlight trim, emblems",
+          "system": "body",
+          "type": "corrective"
+        },
+        {
+          "name": "Corner light housings and LED bulbs, license plate lights",
+          "system": "electrical",
+          "type": "corrective"
+        },
+        {
+          "name": "Fenders rolled, bumper repainted gloss black",
+          "system": "body",
+          "type": "upgrade"
+        },
+        {
+          "name": "Mid speakers",
+          "system": "electrical",
+          "type": "corrective"
+        },
+        {
+          "name": "Armrest, floor mats, shift boot and handbrake cover",
+          "system": "body",
+          "type": "corrective"
+        }
+      ]
+    },
+    {
+      "date": "2025-11-29",
+      "miles": null,
+      "raw": "FCP Euro order date; oil filter housing gasket is listed as done in the owner's draft, install of the other parts not confirmed",
+      "jobs": [
+        {
+          "name": "Oil filter housing gasket",
+          "system": "engine",
+          "type": "corrective",
+          "parts": "ELR-816965"
+        },
+        {
+          "name": "Parts bought: VANOS oil line, oil pressure switch, oil filter, housing bolts",
+          "system": "engine",
+          "type": null,
+          "parts": "CRP-FHA0001, CRP-ELP0140P, MAH-OX1541DECO"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "miles": 206000,
+      "raw": "odometer about 206k (owner)",
+      "jobs": [
+        {
+          "name": "Condition check: rough engine, codes read earlier",
+          "system": "engine",
+          "type": "diagnostic"
+        }
+      ]
+    }
+  ]
+}
