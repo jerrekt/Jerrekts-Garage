@@ -23,11 +23,11 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{f
 #tip{position:fixed;pointer-events:none;background:#000;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;display:none;z-index:99;max-width:260px}
 dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(680px,94vw);max-height:90vh}dialog::backdrop{background:#000a}.form{display:grid;gap:12px;margin:14px 0}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
 .key{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-right:14px}.key i{width:16px;height:3px;border-radius:2px;display:inline-block}
-.tabs{display:flex;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:2px}.tabs button{border:0;background:none;padding:4px 14px}.tabs button[aria-selected=true]{background:var(--gold);color:#14110a;font-weight:600}main.wide{grid-template-columns:minmax(0,1fr);max-width:1100px}.callout{margin-top:8px;padding:8px 12px;border-left:3px solid var(--gold);background:var(--card2);border-radius:0 6px 6px 0}
+.tabs{display:flex;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:2px}.tabs button{border:0;background:none;padding:4px 14px}.tabs button[aria-selected=true]{background:var(--gold);color:#14110a;font-weight:600}main.wide{grid-template-columns:minmax(0,1fr);max-width:1100px}.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--muted)}.tag.warn{background:var(--warn);border-color:var(--warn);color:#1a1200;font-weight:600}button:disabled{opacity:.45;cursor:default}.callout{margin-top:8px;padding:8px 12px;border-left:3px solid var(--gold);background:var(--card2);border-radius:0 6px 6px 0}
 .drop{outline:2px dashed var(--gold);outline-offset:-8px}details summary{cursor:pointer;color:var(--muted);font-size:12px}
 @media(max-width:1000px){main,.two,.charts{grid-template-columns:minmax(0,1fr)}.pdca{grid-template-columns:1fr 1fr}.scroll{overflow-x:auto}}
 </style></head><body>
-<header><h1>Kaizen log</h1><select id="carSel" aria-label="Car" style="width:auto"></select><span class="muted sm" id="carSub"></span><div class="tabs" role="tablist"><button id="tLogs" role="tab">Logs</button><button id="tCodes" role="tab">Codes</button></div><span class="sp"></span><button id="bDemo">See simulated example</button><button id="bLim">Limits</button><button id="bImp">Import</button><button id="bExp">Export for Claude</button><button id="bLog" class="main">Add a log</button></header>
+<header><h1>Kaizen log</h1><select id="carSel" aria-label="Car" style="width:auto"></select><span class="muted sm" id="carSub"></span><div class="tabs" role="tablist"><button id="tLogs" role="tab">Logs</button><button id="tCodes" role="tab">Codes</button><button id="tCar" role="tab">Car</button></div><span class="sp"></span><button id="bDemo">See simulated example</button><button id="bLim">Limits</button><button id="bImp">Import</button><button id="bExp">Export for Claude</button><button id="bLog" class="main">Add a log</button></header>
 <div id="demo" hidden><span>SIMULATED DATA. Not from your car. Faults were planted to show how this works.</span><button id="bReal">Back to my car</button></div>
 <main><div class="card" id="side"><div class="row"><h2>Revisions</h2><span class="sp"></span><button id="bRev">New</button></div><div id="revs" style="margin:10px -6px 0"></div></div><div class="col" id="body"></div></main>
 <div id="tip"></div><dialog id="dlg"></dialog><input type="file" id="fLog" accept=".csv,.txt,.log,.tsv" hidden><input type="file" id="fImp" accept=".json" hidden>
@@ -305,6 +305,207 @@ function simLog(opt={}){
   return out.join('\n');
 }
 if(typeof module!=='undefined') module.exports={simLog};
+</script><script>// Talking to the car: the rules and the result readers. No browser or Node parts here,
+// so the bridge (Node) and the page share one copy.
+//
+// Job names follow BMW's naming habits in its module files. Nothing in this file has
+// been tried on a car yet (2026-12-24).
+
+// ---- which jobs the bridge will run
+// Reading only. A job runs only if its name is on the read list AND has none of the
+// words that mean "change something". Everything else is refused by the bridge itself,
+// so a mistake in the page can't write to a car.
+const WRITE_WORDS=['SCHREIB','LOESCH','STEUER','PROGRAMM','FLASH','AUFTRAG','RESET','SETZEN','STELL','ABGLEICH','CODIER','ADAPT','START','STOP','SELBSTTEST','SLEEP','ENERGIESPAR','LERNEN','SPERREN','FREIGEBEN','AENDERN','WRITE','CLEAR','ENDE','INITIALISIER','NORMIER','KALIBR','TRANSPORT','VERRIEGEL','AUTHENT','ZUFALL','SPEICHER','EEPROM','MESSWERTBLOCK','ROUTINE','WECK','DIAGNOSE','GENERIC'];
+// Short words are matched as whole parts of the name, so STATUS_STROM (current) is not caught by ROM.
+const WRITE_PARTS=['RAM','ROM','KEY','SEED','ISN','TEL','MODE','TEST','ROH','BLOCK','LESEN'];
+// The only named reads besides STATUS_ jobs. Memory dumps, secret reads and "read" jobs that take
+// an address (RAM_LESEN, ISN_LESEN, SPEICHER_LESEN ...) are deliberately not here.
+const READ_EXACT=['IDENT','INFO','FS_LESEN','IS_LESEN','AIF_LESEN','C_FA_LESEN','FA_LESEN','C_FG_LESEN','C_ZCS_LESEN','ZCS_LESEN','FGNR_LESEN','SERIENNUMMER_LESEN','PRUEFSTEMPEL_LESEN','HARDWARE_REFERENZ_LESEN','DATEN_REFERENZ_LESEN','STATUS_FAHRGESTELLNUMMER'];
+function jobClass(name){
+  if(typeof name!=='string') return 'blocked';
+  const n=name.trim().toUpperCase();
+  if(!/^[A-Z][A-Z0-9_]{1,63}$/.test(n)) return 'blocked'; // also refuses BMW's internal jobs, which start with "_"
+  if(READ_EXACT.includes(n)) return 'read';
+  if(!/^STATUS_/.test(n)) return 'blocked';
+  if(WRITE_WORDS.some(w=>n.includes(w))) return 'blocked';
+  if(n.split('_').some(p=>WRITE_PARTS.includes(p))) return 'blocked';
+  return 'read';
+}
+// Module file names: letters, digits, underscore. Never a path.
+const okEcu=name=>typeof name==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(name);
+
+// ---- the modules each car is asked for
+// `try` lists BMW group-file names, first match in the laptop's folder wins.
+// These are the usual names; which ones exist depends on the package BJ has.
+const MODULES={
+  e46:[{id:'dme',name:'Engine computer',try:['D_MOTOR']},{id:'egs',name:'Automatic gearbox',try:['D_EGS']},{id:'abs',name:'ABS and stability',try:['D_ABS','D_DSC','D_ASC']},{id:'kombi',name:'Instrument cluster',try:['D_KOMBI']},{id:'ews',name:'Immobiliser',try:['D_EWS']},{id:'zke',name:'Body module',try:['D_ZKE_GM']},{id:'airbag',name:'Airbag',try:['D_AIRBAG','D_SIM']},{id:'klima',name:'Climate control',try:['D_KLIMA']}],
+  // E90 names seen in EdiabasLib's E90 sample pages and vehicle detection (d_cas, d_motor, d_dsc, d_sim, d_klima, d_kbm, d_kombi, d_lm, FRM_87). D_RDC and D_EGS are guesses.
+  e90:[{id:'dme',name:'Engine computer',try:['D_MOTOR']},{id:'egs',name:'Automatic gearbox',try:['D_EGS']},{id:'cas',name:'Car access (keys, vehicle order)',try:['D_CAS']},{id:'kombi',name:'Instrument cluster',try:['D_KOMBI']},{id:'frm',name:'Footwell module (lights)',try:['D_LM','FRM_87']},{id:'dsc',name:'Stability control',try:['D_DSC']},{id:'rdc',name:'Tire pressure module',try:['D_RDC']},{id:'jbe',name:'Body module (junction box)',try:['D_KBM']},{id:'airbag',name:'Airbag',try:['D_SIM']},{id:'klima',name:'Climate control',try:['D_KLIMA']},{id:'ekp',name:'Fuel pump control',try:['D_EKP']}],
+  f30:[], // needs the ENET cable and newer module files; not set up
+  e36:[{id:'dme',name:'Engine computer',try:['D_MOTOR']},{id:'abs',name:'ABS',try:['D_ABS','D_ASC']},{id:'kombi',name:'Instrument cluster',try:['D_KOMBI']},{id:'ews',name:'Immobiliser',try:['D_EWS']},{id:'airbag',name:'Airbag',try:['D_AIRBAG']}]
+};
+// Pick the file to use for each module from what is in the folder.
+function planModules(carId,files){
+  const have=new Map((files||[]).map(f=>[f.replace(/\.(grp|prg)$/i,'').toUpperCase(),f]));
+  return (MODULES[carId]||[]).map(m=>{ const hit=m.try.find(t=>have.has(t)); return {id:m.id,name:m.name,ecu:hit||null,tried:m.try}; });
+}
+
+// ---- reading results
+// A result set is a list of {name,value,unit}. Set 0 is the engine's own header.
+const field=(set,name)=>{ const r=(set||[]).find(x=>x&&String(x.name).toUpperCase()===name); return r?r.value:undefined; };
+const text=v=>v==null?'':String(v).trim();
+function jobStatus(sets){ for(let i=(sets||[]).length-1;i>=0;i--){ const s=field(sets[i],'JOB_STATUS'); if(s!=null) return text(s).toUpperCase(); } return ''; }
+function variant(sets){ return text(field((sets||[])[0],'VARIANTE')); }
+const hex=(n,w)=>(Number(n)>>>0).toString(16).toUpperCase().padStart(w,'0');
+// Standard code from the module's own P-code field, if it gave one.
+function pcode(set){
+  const s=text(field(set,'F_PCODE_STRING')); if(/^[PCBU][0-3][0-9A-F]{3}$/i.test(s)) return s.toUpperCase();
+  const n=Number(field(set,'F_PCODE')); if(!Number.isInteger(n)||n<=0||n>0xFFFF) return null;
+  return 'PCBU'[n>>14]+hex(n&0x3FFF,4);
+}
+// One fault per result set that carries a fault location number.
+function parseFaults(sets){
+  const out=[];
+  for(const set of (sets||[]).slice(1)){
+    const nr=field(set,'F_ORT_NR'); if(nr==null||nr==='') continue;
+    const num=Number(nr), kinds=[];
+    for(const r of set){ if(/^F_ART\d+_TEXT$/i.test(r.name)&&text(r.value)&&text(r.value)!=='--') kinds.push(text(r.value)); }
+    const extra=[];
+    for(const r of set){ const m=/^F_UW(\d+)_TEXT$/i.exec(r.name); if(!m||!text(r.value)) continue; const val=field(set,`F_UW${m[1]}_WERT`); if(val==null) continue; extra.push({name:text(r.value),value:typeof val==='number'?+val.toFixed(2):text(val),unit:text(field(set,`F_UW${m[1]}_EINH`))}); }
+    const count=Number(field(set,'F_HFK'));
+    out.push({nr:Number.isFinite(num)?num:null,code:Number.isFinite(num)?hex(num,4):text(nr),text:text(field(set,'F_ORT_TEXT'))||'No text in the module file',present:text(field(set,'F_VORHANDEN_TEXT')),warn:text(field(set,'F_WARNUNG_TEXT')),kinds,count:Number.isFinite(count)&&count>=0?count:null,pcode:pcode(set),extra});
+  }
+  return out;
+}
+// What changed between two reads of the same module, by fault location.
+function compareFaults(prev,cur){ const a=new Set((prev||[]).map(f=>f.code)), b=new Set((cur||[]).map(f=>f.code)); return {added:[...b].filter(c=>!a.has(c)),gone:[...a].filter(c=>!b.has(c)),still:[...b].filter(c=>a.has(c))}; }
+// Values worth showing from a read job: skip the engine's header and status lines.
+function liveValues(sets){
+  const out=[];
+  (sets||[]).slice(1).forEach(set=>{ for(const r of set){ const n=String(r.name).toUpperCase(); if(n==='JOB_STATUS'||n.startsWith('_')) continue; out.push({name:r.name,value:typeof r.value==='number'?(Number.isInteger(r.value)?r.value:+r.value.toFixed(3)):text(r.value),unit:text(r.unit)}); } });
+  return out;
+}
+// ---- vehicle order (the list of factory options the car is coded to)
+// Option codes sit after a "$" in the order string, like $2VB.
+function orderOptions(sets){
+  const strings=[]; (sets||[]).slice(1).forEach(set=>{ for(const r of set){ if(typeof r.value==='string'&&/\$[0-9A-Z]{3}/.test(r.value)) strings.push(r.value.trim()); } });
+  const opts=[...new Set(strings.flatMap(s=>(s.match(/\$[0-9A-Z]{3}/g)||[]).map(o=>o.slice(1))))];
+  return {raw:strings,options:opts};
+}
+const hasOption=(order,code)=>order.options.includes(String(code).replace(/^\$/,'').toUpperCase());
+// Jobs in a module that read the vehicle order.
+const orderJobs=jobs=>(jobs||[]).map(j=>String(j.name).toUpperCase()).filter(n=>/(^|_)FA_LESEN$/.test(n)&&jobClass(n)==='read');
+// Faults as plain text, for pasting into a note or to Claude.
+function faultsText(read){ return (read.modules||[]).map(m=>`${m.name} (${m.variant||m.ecu||'no file'}): `+(m.state!=='ok'?m.note||m.state:m.faults.length?'\n'+m.faults.map(f=>`  ${f.code}${f.pcode?' '+f.pcode:''} ${f.text}${f.present?' ['+f.present+']':''}${f.count!=null?' x'+f.count:''}`).join('\n'):'no faults')).join('\n'); }
+
+const CAR={jobClass,okEcu,MODULES,planModules,field,jobStatus,variant,parseFaults,compareFaults,liveValues,orderOptions,hasOption,orderJobs,faultsText};
+if(typeof module!=='undefined') module.exports=CAR;
+</script><script>// The Car tab: read modules, faults and live values through the bridge. Reading only.
+const BR=window.KAIZEN_BRIDGE||null;
+const cu={state:null,files:null,err:'',busy:false,progress:null,simReads:{},live:{ecu:'',jobs:null,job:'',rows:null,samples:[],on:false,note:''},order:null};
+async function bridge(path,body){
+  let r; try{ r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Kaizen-Token':BR.token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}); }
+  catch(e){ return {ok:false,error:{kind:'down',message:'The bridge is not answering. Its window may have been closed. Start Kaizen again.'}}; }
+  try{ return await r.json(); }catch(e){ return {ok:false,error:{kind:'down',message:'The bridge sent something unreadable.'}}; }
+}
+const runJob=(ecu,job,params)=>bridge('/api/job',{ecu,job,params:params||[]});
+const reads=()=>BR&&BR.simulated?(cu.simReads[st.active]=cu.simReads[st.active]||[]):(real.cars[st.active].reads=real.cars[st.active].reads||[]); const saveReads=()=>{ const d=demo; demo=false; try{ return save(); } finally{ demo=d; } }; // real reads go to the real history even while the example is showing; // simulated reads are kept per car, and never saved
+const nowTime=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const errLine=e=>e?[e.message,e.detail?h('div',{class:'muted sm',style:'overflow-wrap:anywhere'},e.detail):null]:null;
+async function carConnect(){ if(!BR) return; const s=await bridge('/api/state'); if(!s.ok){ cu.state=null; cu.err=s.error.message; } else { cu.state=s; cu.err=''; const f=await bridge('/api/files'); cu.files=f.ok?f.files:[]; } if(view==='car') draw(); }
+
+// Ask every module on this car's list who it is, then for its faults.
+async function readCar(){
+  if(cu.busy) return; const id=st.active, plan=CAR.planModules(id,cu.files), read={date:today(),time:nowTime(),modules:[]}, target=reads(); // the list is fixed now, so the read is filed under the car it came from
+  cu.busy=true; cu.progress={at:0,of:plan.length,name:''}; liveStop(); draw();
+  try{ for(const m of plan){
+    cu.progress={at:read.modules.length,of:plan.length,name:m.name}; drawProgress();
+    const row={id:m.id,name:m.name,ecu:m.ecu,variant:'',state:'ok',note:'',faults:[]};
+    if(!m.ecu){ row.state='nofile'; row.note='No file for it in the BMW files folder (looked for '+m.tried.join(', ')+')'; read.modules.push(row); continue; }
+    const a=await runJob(m.ecu,'IDENT');
+    if(!a.ok){ row.state=a.error.kind==='timeout'?'silent':'error'; row.note=a.error.kind==='timeout'?'No answer':a.error.message+(a.error.detail?' ('+a.error.detail+')':''); read.modules.push(row); if(a.error.kind==='down'||a.error.kind==='port'||a.error.kind==='setup'){ cu.err=a.error.message; break; } continue; }
+    row.variant=CAR.variant(a.sets);
+    const f=await runJob(m.ecu,'FS_LESEN');
+    if(!f.ok){ row.state='error'; row.note='Answered, but the fault read failed: '+f.error.message+(f.error.detail?' ('+f.error.detail+')':''); }
+    else { row.faults=CAR.parseFaults(f.sets); const js=CAR.jobStatus(f.sets); if(js&&js!=='OKAY'){ row.state='error'; row.note='The module answered the fault read with '+js; } }
+    read.modules.push(row);
+  } } finally { cu.busy=false; cu.progress=null; }
+  if(read.modules.some(m=>m.state==='ok')){ target.push(read); if(!BR.simulated) saveReads(); }
+  else if(!cu.err) cu.err='No module answered. Check the ignition is on, the cable is in the car, and the cable is in the right mode for this car.';
+  draw();
+}
+function drawProgress(){ const p=$('#carProg'); if(p&&cu.progress) p.textContent=`Reading ${cu.progress.at+1} of ${cu.progress.of}: ${cu.progress.name}`; }
+
+// ---- live values
+async function liveLoad(ecu){ liveStop(); Object.assign(cu.live,{ecu,jobs:null,job:'',rows:null,samples:[],note:ecu?'Loading the job list':''}); draw(); if(!ecu) return;
+  const r=await bridge('/api/jobs?ecu='+encodeURIComponent(ecu)); if(cu.live.ecu!==ecu) return;
+  if(!r.ok){ cu.live.note=r.error.message; } else { cu.live.jobs=r.jobs.filter(j=>j.kind==='read'&&/^STATUS_/.test(j.name)); cu.live.blocked=r.jobs.filter(j=>j.kind!=='read').length; cu.live.note=cu.live.jobs.length?'':'This module file has no STATUS read jobs.'; cu.live.job=cu.live.jobs[0]?cu.live.jobs[0].name:''; } draw(); }
+async function liveOnce(){ const L=cu.live; if(!L.ecu||!L.job) return false; const r=await runJob(L.ecu,L.job);
+  if(!r.ok){ L.note=r.error.message; L.on=false; draw(); return false; }
+  L.rows=CAR.liveValues(r.sets); L.note=''; L.samples.push({t:Date.now(),v:Object.fromEntries(L.rows.map(x=>[x.name,x.value]))}); if(L.samples.length>36000) L.samples.shift(); drawLive(); return true; }
+async function liveWatch(){ const L=cu.live; if(L.on) return; const run=L.run=(L.run||0)+1; L.on=true; L.samples=[]; draw(); while(L.on&&L.run===run&&view==='car'){ const t=Date.now(); if(!await liveOnce()) break; await new Promise(r=>setTimeout(r,Math.max(100,1000-(Date.now()-t)))); } if(L.run!==run) return; L.on=false; if(view==='car') draw(); } // a watch that was stopped and started again must not leave two loops running
+function liveStop(){ cu.live.on=false; }
+function liveCsv(){ const L=cu.live; if(!L.samples.length) return; const names=[...new Set(L.samples.flatMap(s=>Object.keys(s.v)))], t0=L.samples[0].t, q=x=>/[",\n]/.test(String(x))?'"'+String(x).replace(/"/g,'""')+'"':String(x??'');
+  const unit=n=>{const r=(L.rows||[]).find(x=>x.name===n);return r&&r.unit?` [${r.unit}]`:'';};
+  const csv=['Time [s],'+names.map(n=>q(n+unit(n))).join(','),...L.samples.map(s=>((s.t-t0)/1000).toFixed(2)+','+names.map(n=>q(s.v[n])).join(','))].join('\n');
+  const a=h('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:`${st.active}-${L.job}-${BR.simulated?'SIMULATED-':''}${today()}.csv`}); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+function drawLive(){ const box=$('#liveBox'); if(!box) return; const L=cu.live;
+  box.replaceChildren(...[L.rows&&L.rows.length?h('table',{},h('thead',{},h('tr',{},h('th',{},'Value'),h('th',{class:'n'},'Now'),h('th',{},'Unit'))),h('tbody',{},L.rows.map(r=>h('tr',{},h('td',{},r.name),h('td',{class:'n'},String(r.value)),h('td',{class:'muted'},r.unit))))):h('p',{class:'muted'},L.rows?'The job answered with no values.':''),
+    L.samples.length?h('p',{class:'muted sm',style:'margin-top:6px'},`${L.samples.length} sample${L.samples.length===1?'':'s'} kept.`):null].filter(Boolean)); }
+
+// ---- vehicle order: does the car have a given factory option?
+async function readOrder(){ if(cu.busy) return; const order={rows:[],date:today()+' '+nowTime()}; cu.busy=true; cu.order=order; draw(); try{
+  const plan=CAR.planModules(st.active,cu.files).filter(m=>['cas','frm','jbe'].includes(m.id));
+  for(const m of plan){ const row={name:m.name,ecu:m.ecu,note:'',raw:[],options:[]}; order.rows.push(row);
+    if(!m.ecu){ row.note='No file for it in the BMW files folder (looked for '+m.tried.join(', ')+')'; continue; }
+    const j=await bridge('/api/jobs?ecu='+encodeURIComponent(m.ecu)); if(!j.ok){ row.note=j.error.message; continue; }
+    const names=CAR.orderJobs(j.jobs); if(!names.length){ row.note='This module file has no job that reads the vehicle order.'; continue; }
+    for(const n of names){ const r=await runJob(m.ecu,n); if(!r.ok){ row.note=`${n}: ${r.error.message}`; continue; } const o=CAR.orderOptions(r.sets); if(o.raw.length){ row.raw=o.raw; row.options=o.options; row.job=n; row.note=''; break; } row.note=`${n} answered, but with no option list.`; } }
+  } finally { cu.busy=false; } draw(); }
+
+// ---- the tab
+function drawCar(){ const id=st.active, out=[], B=$('#body'), sim=BR&&BR.simulated; $('#carSel').disabled=$('#bDemo').disabled=$('#bImp').disabled=cu.busy;
+  if(!BR){ out.push(h('div',{class:'card'},h('h2',{},'Not connected to a car'),h('p',{style:'margin-top:8px;max-width:72ch'},'This page was opened as a plain file, so it can\'t reach the cable. On the laptop, double-click "Start Kaizen.cmd" in the program folder. It starts the bridge and opens this page connected.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},'The bridge only reads. It needs the cable\'s COM port and the folder with BMW\'s module files, both set in bridge\\config.json.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},CARS[id].link))); return B.replaceChildren(...out); }
+  if(!cu.state&&!cu.err){ carConnect(); out.push(h('div',{class:'card'},h('p',{class:'muted'},'Connecting to the bridge.'))); return B.replaceChildren(...out); }
+  const s=cu.state, plan=s?CAR.planModules(id,cu.files):[], usable=plan.filter(m=>m.ecu), probs=[];
+  if(s&&!sim){ if(!s.ecuPathFound) probs.push(`BMW files folder not found: ${s.ecuPath}. Set "ecuPath" in bridge\\config.json.`); else if(!s.fileCount) probs.push(`No module files (.prg or .grp) in ${s.ecuPath}.`); if(!s.port) probs.push('No cable port set. Set "options.port" in bridge\\config.json, for example COM4.'); }
+  if(s&&!CAR.MODULES[id].length) probs.push(`${CARS[id].name} is not set up for reading yet. ${CARS[id].link}`); else if(s&&s.ecuPathFound&&s.fileCount&&!usable.length) probs.push('None of this car\'s module files are in the folder.');
+  out.push(h('div',{class:'card'},h('div',{class:'row'},h('h2',{},`Car link: ${CARS[id].name}`),h('span',{class:'tag'},'Read only'),sim?h('span',{class:'tag warn'},'SIMULATED car'):null,h('span',{class:'sp'}),h('button',{onclick:()=>{cu.state=null;cu.err='';draw();}},'Check again')),
+    s?h('p',{class:'muted',style:'margin-top:6px;overflow-wrap:anywhere'},sim?'Made-up modules and faults, to show how this works. Nothing here is from your car and none of it is saved.':`Engine: ${s.engine}. Cable: ${s.port||'not set'}. BMW files: ${s.ecuPath} (${s.fileCount} files).`):null,
+    cu.err?h('p',{class:'bad',role:'alert',style:'margin-top:8px'},cu.err):null, probs.map(p=>h('p',{class:'callout'},p)),
+    s&&!sim?h('p',{class:'muted sm',style:'margin-top:8px;max-width:80ch'},CARS[id].link+' Ignition on, engine off, and close ByteLogger or INPA first: only one program can use the cable.'):null));
+  if(!s) return B.replaceChildren(...out);
+
+  // read the whole car
+  const R=reads(), last=R[R.length-1], prev=R[R.length-2];
+  out.push(h('div',{class:'card'},h('div',{class:'row'},h('h2',{},'Faults in every module'),h('span',{class:'sp'}),cu.busy&&cu.progress?h('span',{class:'muted',id:'carProg',role:'status'},`Reading 1 of ${cu.progress.of}`):null,h('button',{class:'main',disabled:cu.busy||!usable.length,onclick:readCar},last?'Read again':'Read the car')),
+    h('p',{class:'muted',style:'margin-top:4px;max-width:80ch'},`Asks ${usable.length} module${usable.length===1?'':'s'} who they are and for their stored faults. Nothing is cleared or changed.`+(plan.length>usable.length?` ${plan.length-usable.length} more on this car's list have no file in the folder.`:''))));
+  if(last){ const answered=last.modules.filter(m=>m.state==='ok'), nf=answered.reduce((a,m)=>a+m.faults.length,0);
+    const diff=m=>{ const p=prev&&prev.modules.find(x=>x.id===m.id&&x.state==='ok'); return p&&m.state==='ok'?CAR.compareFaults(p.faults,m.faults):null; };
+    out.push(h('div',{class:'card'},h('div',{class:'row'},h('h2',{},`Read ${R.length}, ${last.date} ${last.time}`),h('span',{class:'muted sm'},`${answered.length} of ${last.modules.length} modules answered, ${nf} fault${nf===1?'':'s'}`),h('span',{class:'sp'}),h('button',{class:'jump',onclick:async e=>{ try{ await navigator.clipboard.writeText(`${CARS[id].name}, read ${last.date} ${last.time}${sim?' (SIMULATED)':''}\n`+CAR.faultsText(last)); e.target.textContent='Copied'; }catch(x){ e.target.textContent='Copy blocked'; } }},'Copy as text'),sim?null:h('button',{class:'jump',onclick:()=>open(h('h2',{},'Remove this read?'),h('p',{style:'margin:10px 0 16px'},`Read ${R.length} from ${last.date} will be taken out of this car's history. Nothing on the car changes.`),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{R.pop();close();saveReads();draw();}},'Remove'),h('button',{onclick:close},'Cancel')))},'Remove')),
+      h('div',{class:'scroll'},h('table',{style:'margin-top:8px'},h('thead',{},h('tr',{},h('th',{},'Module'),h('th',{},'Answered as'),h('th',{class:'n'},'Faults'),h('th',{},prev?`Since read ${R.length-1}`:''))),h('tbody',{},last.modules.map(m=>{ const d=diff(m); return h('tr',{},h('td',{},m.name,h('div',{class:'muted sm'},m.ecu||'')),h('td',{class:m.state==='ok'?'':'muted'},m.state==='ok'?m.variant||'Answered':m.note),h('td',{class:'n'},m.state==='ok'?String(m.faults.length):''),h('td',{},d?[d.added.length?h('span',{class:'bad'},`▲ ${d.added.length} new `):null,d.gone.length?h('span',{class:'good'},`✓ ${d.gone.length} gone`):null,!d.added.length&&!d.gone.length?h('span',{class:'muted'},'No change'):null]:null)); }))))));
+    answered.filter(m=>m.faults.length).forEach(m=>{ const d=diff(m);
+      out.push(h('div',{class:'card'},h('div',{class:'row'},h('h2',{},m.name),h('span',{class:'muted sm'},`${m.variant}, ${m.faults.length} fault${m.faults.length===1?'':'s'}`)),
+        h('div',{class:'scroll'},h('table',{style:'margin-top:8px'},h('thead',{},h('tr',{},h('th',{style:'width:110px'},'Code'),h('th',{style:'width:38%'},'What BMW\'s file says'),h('th',{},'State'),h('th',{},'In plain English'))),h('tbody',{},m.faults.map(f=>{ const e=f.pcode?explain(f.pcode):null; return h('tr',{},h('td',{style:'white-space:nowrap'},h('b',{},f.code),f.pcode?h('div',{class:'muted sm'},f.pcode):null,d&&d.added.includes(f.code)?h('div',{class:'bad sm'},'New'):null),h('td',{},f.text,f.kinds.length?h('div',{class:'muted sm'},f.kinds.join(', ')):null,f.extra.length?h('div',{class:'muted sm'},f.extra.map(x=>`${x.name}: ${x.value}${x.unit?' '+x.unit:''}`).join(', ')):null),h('td',{class:'muted'},f.present||'',f.count!=null?h('div',{class:'sm'},`Seen ${f.count} time${f.count===1?'':'s'}`):null),h('td',{class:'muted'},e&&e.known?[h('div',{style:'color:var(--text)'},e.title),e.check]:f.pcode?'Not in the code list yet.':'No standard code for this one. Paste it to Claude with "Copy as text".')); })))))); });
+    if(answered.some(m=>m.faults.length)) out.push(h('p',{class:'muted sm'},'Fault text comes straight from BMW\'s module file, so it can be in German.')); }
+
+  // vehicle order check for the E90 tire warning job
+  if(id==='e90'){ const o=cu.order, need=plan.filter(m=>['cas','frm','jbe'].includes(m.id)&&m.ecu).length;
+    out.push(h('div',{class:'card'},h('div',{class:'row'},h('h2',{},'Tire warning off: check before coding'),h('span',{class:'sp'}),h('button',{disabled:cu.busy||!need,onclick:readOrder},o?'Read again':'Read the vehicle order')),
+      h('p',{class:'muted',style:'margin-top:4px;max-width:80ch'},'Reads the car\'s factory option list from the car access module and the footwell module and looks for option 2VB (tire pressure monitor). Reading only. The coding itself is not in this program yet.'),
+      o?o.rows.map(r=>h('div',{class:'find'},h('div',{class:'row'},h('b',{},r.name),r.raw.length?h('span',{class:r.options.includes('2VB')?'':'muted'},r.options.includes('2VB')?'2VB is in the order: the car expects tire sensors':'2VB is not in the order'):null),r.raw.length?[h('div',{class:'muted sm',style:'overflow-wrap:anywhere;margin-top:4px'},r.raw.join(' | ')),h('div',{class:'sm',style:'margin-top:4px'},`${r.options.length} options: ${r.options.join(' ')}`)]:h('div',{class:'muted'},r.note))):null,
+      o&&o.rows.length>1&&o.rows.every(r=>r.raw.length)&&o.rows[0].options.join()!==o.rows[1].options.join()?h('p',{class:'callout'},'The two modules hold different option lists. Sort that out before any coding.'):null)); }
+
+  // live values
+  const L=cu.live;
+  out.push(h('div',{class:'card'},h('h2',{},'Live values'),h('p',{class:'muted',style:'margin-top:4px;max-width:80ch'},'Pick a module and one of its STATUS read jobs. Watch reads it about once a second and keeps the samples so you can save them as a CSV for the Logs tab.'),
+    h('div',{class:'row',style:'margin-top:10px'},h('select',{style:'width:auto','aria-label':'Module',disabled:L.on,onchange:e=>liveLoad(e.target.value)},h('option',{value:''},'Pick a module'),usable.map(m=>h('option',{value:m.ecu,selected:m.ecu===L.ecu},`${m.name} (${m.ecu})`)),h('option',{disabled:true},'Any other file:'),(cu.files||[]).map(f=>f.replace(/\.(grp|prg)$/i,'')).filter(f=>CAR.okEcu(f)&&!usable.some(m=>m.ecu===f)).sort().slice(0,800).map(f=>h('option',{value:f,selected:f===L.ecu},f))),
+      L.jobs&&L.jobs.length?h('select',{style:'width:auto;max-width:340px','aria-label':'Read job',disabled:L.on,onchange:e=>{L.job=e.target.value;L.rows=null;L.samples=[];drawLive();}},L.jobs.map(j=>h('option',{value:j.name,selected:j.name===L.job,title:j.comment},j.name))):null,
+      L.job?[h('button',{disabled:L.on,onclick:()=>{L.samples=[];liveOnce();}},'Read once'),L.on?h('button',{class:'main',onclick:()=>{liveStop();draw();}},'Stop'):h('button',{class:'main',onclick:liveWatch},'Watch'),h('button',{onclick:liveCsv},'Save CSV')]:null),
+    L.note?h('p',{class:'muted',style:'margin-top:8px'},L.note):null,
+    L.jobs?h('p',{class:'muted sm',style:'margin-top:6px'},`${L.jobs.length} STATUS read job${L.jobs.length===1?'':'s'} in this file. ${L.blocked} job${L.blocked===1?' that is':'s that are'} not plain reads ${L.blocked===1?'is':'are'} locked out.`+((L.jobs.find(j=>j.name===L.job)||{}).comment?` ${L.job}: ${(L.jobs.find(j=>j.name===L.job)||{}).comment}`:'')):null,
+    h('div',{id:'liveBox',class:'scroll',style:'margin-top:8px'})));
+  B.replaceChildren(...out); drawLive(); }
 </script><script>const $=s=>document.querySelector(s), KEY='bmw-kaizen-v2', OLD='e46-kaizen-v1', NS='http://www.w3.org/2000/svg';
 function h(tag,props,...kids){ const e=document.createElement(tag); for(const k in props||{}){ if(k==='class')e.className=props[k]; else if(k==='style')e.style.cssText=props[k]; else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]); else if(k in e&&k!=='list')e[k]=props[k]; else e.setAttribute(k,props[k]); } kids.flat().forEach(c=>c!=null&&e.append(c)); return e; }
 function v(tag,a,...kids){ const e=document.createElementNS(NS,tag); for(const k in a)e.setAttribute(k,a[k]); kids.flat().forEach(c=>c!=null&&e.append(c)); return e; }
@@ -317,15 +518,16 @@ const CARS={e46:{name:'E46 330Ci',sub:'2001, M54, 6 cylinders',cyl:6,link:'Dash 
   e36:{name:'E36 M3',sub:'1997, S52, 6 cylinders',cyl:6,link:'Round 20-pin plug under the hood, with an adapter. ByteLogger can log this engine computer.'}};
 const ONFILE={e46:'P0365 P0600 P1135 P1152\npending: P0102 P1138 P1156'};
 const rev0=()=>({n:0,date:today(),kind:'Baseline',change:'Car as it sits',why:'Everything later is compared against this',expect:'',file:null,logs:[],verdict:''});
-const fresh=()=>({v:2,active:'e46',limits:{...LIMITS},cars:Object.fromEntries(Object.keys(CARS).map(k=>[k,{revs:[rev0()],scans:[]}]))});
+const fresh=()=>({v:2,active:'e46',limits:{...LIMITS},cars:Object.fromEntries(Object.keys(CARS).map(k=>[k,{revs:[rev0()],scans:[],reads:[]}]))});
 const car=()=>st.cars[st.active];
 let real=null; try{ real=upgrade(JSON.parse(localStorage.getItem(KEY)))||upgrade(JSON.parse(localStorage.getItem(OLD))); }catch(e){} if(!real) real=fresh();
 let st=real, demo=false, view='logs', logIx=0, focusT=null, sel=car().revs.length-1;
 // Version 1 held one car. It becomes the E46's history.
 function upgrade(d){ if(!d) return null; if(d.v===1&&validRevs(d.revs)){ const f=fresh(); f.limits={...LIMITS,...d.limits}; f.cars.e46.revs=d.revs; return f; }
-  if(d.v!==2||!d.cars||typeof d.cars!=='object') return null; const f=fresh(); for(const k in CARS){ const c=d.cars[k]; if(!c) continue; if(!validRevs(c.revs)||!validScans(c.scans)) return null; f.cars[k]={revs:c.revs,scans:c.scans}; }
+  if(d.v!==2||!d.cars||typeof d.cars!=='object') return null; const f=fresh(); for(const k in CARS){ const c=d.cars[k]; if(!c) continue; if(!validRevs(c.revs)||!validScans(c.scans)) return null; f.cars[k]={revs:c.revs,scans:c.scans,reads:validReads(c.reads)?c.reads:[]}; }
   f.limits={...LIMITS,...d.limits}; if(CARS[d.active]) f.active=d.active; return f; }
 function validScans(a){ return Array.isArray(a)&&a.every(x=>x&&typeof x.date==='string'&&Array.isArray(x.codes)&&x.codes.every(c=>c&&/^[PCBU][0-3][0-9A-F]{3}$/.test(c.code))); }
+function validReads(a){ return Array.isArray(a)&&a.every(x=>x&&typeof x.date==='string'&&Array.isArray(x.modules)&&x.modules.every(m=>m&&typeof m.name==='string'&&Array.isArray(m.faults))); }
 function validRevs(revs){ return Array.isArray(revs)&&revs.length>0&&revs.every(r=>typeof r.n==='number'&&Array.isArray(r.logs)&&r.logs.every(l=>l.windows&&Array.isArray(l.events)&&l.trace)); }
 function save(){ if(demo)return true; try{localStorage.setItem(KEY,JSON.stringify(real));return true;}catch(e){ alertBox('Not saved','The browser storage is full or blocked. Use "Export for Claude" now so nothing is lost.');return false;} }
 function tip(ev,lines){ const t=$('#tip'); if(!lines){t.style.display='none';return;} t.replaceChildren(...lines.map((l,i)=>h('div',{style:i?'color:var(--muted)':'font-weight:600'},l))); t.style.display='block'; const r=t.getBoundingClientRect(); t.style.left=Math.max(4,Math.min(innerWidth-r.width-8,ev.clientX+14))+'px'; t.style.top=Math.max(4,Math.min(innerHeight-r.height-8,ev.clientY+14))+'px'; }
@@ -386,8 +588,8 @@ function mapTable(f){ const u={load:'mg/stroke',maf:'kg/h',tps:'throttle'}[f.y];
 // ---- page
 function draw(){ $('#demo').hidden=!demo; $('#bDemo').hidden=demo;
   const cs=$('#carSel'); if(!cs.options.length) for(const k in CARS) cs.append(h('option',{value:k},CARS[k].name)); cs.value=st.active; $('#carSub').textContent=CARS[st.active].sub;
-  $('#tLogs').setAttribute('aria-selected',String(view==='logs')); $('#tCodes').setAttribute('aria-selected',String(view==='codes')); $('#side').hidden=view!=='logs'; document.querySelector('main').classList.toggle('wide',view!=='logs'); $('#bLog').hidden=$('#bLim').hidden=view!=='logs';
-  if(view==='codes') return drawCodes();
+  $('#tLogs').setAttribute('aria-selected',String(view==='logs')); $('#tCodes').setAttribute('aria-selected',String(view==='codes')); $('#tCar').setAttribute('aria-selected',String(view==='car')); if(view!=='car')liveStop(); $('#side').hidden=view!=='logs'; document.querySelector('main').classList.toggle('wide',view!=='logs'); $('#bLog').hidden=$('#bLim').hidden=view!=='logs';
+  if(view!=='car') $('#carSel').disabled=$('#bDemo').disabled=$('#bImp').disabled=false; if(view==='codes') return drawCodes(); if(view==='car') return drawCar();
   sel=Math.min(sel,car().revs.length-1); $('#revs').replaceChildren(...car().revs.map((r,i)=>[r,i]).reverse().map(([r,i])=>h('button',{class:'rev','aria-current':String(i===sel),onclick:()=>{sel=i;logIx=0;focusT=null;draw();}},h('div',{class:'row'},h('b',{},'Rev '+r.n),h('span',{class:'muted sm'},r.kind),h('span',{class:'sp'}),h('span',{class:'sm '+(r.verdict==='Keep'?'good':r.verdict==='Revert'?'bad':'muted')},r.verdict==='Keep'?'✓ Kept':r.verdict==='Revert'?'✕ Reverted':'')),h('div',{style:'overflow-wrap:anywhere'},r.change),h('div',{class:'muted sm'},`${r.date}, ${r.logs.length} log${r.logs.length===1?'':'s'}`))));
   const r=car().revs[sel],B=$('#body'); logIx=Math.min(logIx,Math.max(0,r.logs.length-1)); const log=r.logs[logIx]; const out=[];
   const wl=withLogs(), prev=[...car().revs.slice(0,sel)].reverse().find(q=>q.logs.length);
@@ -413,7 +615,7 @@ function missing(log){ const need={ect:'coolant temp',st1:'fuel trims',knk:'knoc
 function limDialog(){ const lab={warmC:'Counts as warm, °C',trimPct:'Fuel correction, %',bankDiffPct:'Bank difference, %',trimHoldS:'Fuel fault must last, s',idleRpmMax:'Idle is below, rpm',idleTpsMax:'Closed throttle is below, % or deg',idleSwing:'Idle swing, rpm',knockDeg:'Knock retard, deg',hotC:'Too hot, °C',coldAfterMin:'Should be warm after, min',mafMinAt:'Check air flow above, rpm',gapS:'Missing data, s',wotPct:'Full throttle is above, %',wotDeg:'Full throttle is above, deg (angle logs)',lowV:'Low voltage, V'}, f={}; for(const k in lab)f[k]=h('input',{type:'number',step:'any',value:st.limits[k]});
   open(h('h2',{},'Limits'),h('p',{class:'muted',style:'margin-top:4px'},'These are starting points, not BMW specs. Changes apply to logs you add from now on.'),h('div',{class:'form g2'},Object.keys(lab).map(k=>h('label',{},lab[k],f[k]))),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{for(const k in f){const x=parseFloat(f[k].value);if(x>0)st.limits[k]=x;}close();save();}},'Save'),h('button',{onclick:()=>{for(const k in f)f[k].value=LIMITS[k];}},'Reset'),h('button',{onclick:close},'Cancel'))); }
 function exportAll(){ const b=new Blob([JSON.stringify({...st,simulated:demo,exported:new Date().toISOString()})],{type:'application/json'}),a=h('a',{href:URL.createObjectURL(b),download:`bmw-kaizen-${demo?'SIMULATED-':''}${today()}.json`}); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
-const tally=d=>{const c=Object.values(d.cars);return `${c.reduce((a,x)=>a+x.revs.length,0)} revisions, ${c.reduce((a,x)=>a+x.revs.reduce((b,r)=>b+r.logs.length,0),0)} logs and ${c.reduce((a,x)=>a+x.scans.length,0)} code scans`;};
+const tally=d=>{const c=Object.values(d.cars);return `${c.reduce((a,x)=>a+x.revs.length,0)} revisions, ${c.reduce((a,x)=>a+x.revs.reduce((b,r)=>b+r.logs.length,0),0)} logs and ${c.reduce((a,x)=>a+x.scans.length,0)} code scans`+(c.some(x=>(x.reads||[]).length)?` and ${c.reduce((a,x)=>a+(x.reads||[]).length,0)} car reads`:'');};
 async function importFile(f){ let d; try{d=JSON.parse(await f.text());}catch(e){return alertBox('Could not import','That file is not a Kaizen export.');} const up=upgrade(d); if(!up)return alertBox('Could not import','That file is not a Kaizen export.'); if(d.simulated)return alertBox('Not imported','That export is simulated data, so it was kept out of your car\'s history.');
   open(h('h2',{},'Replace your history?'),h('p',{style:'margin:10px 0 16px'},`The file has ${tally(up)}. You have ${tally(real)} here now, and all of it will be replaced.`),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{real=up;st=real;demo=false;sel=car().revs.length-1;logIx=0;close();save();draw();}},'Replace'),h('button',{onclick:close},'Cancel'))); }
 function startDemo(){ demo=true; st=fresh(); const mk=(o,name)=>{const p=parseCSV(simLog(o));return summarise(build(p,autoMap(p.names)),name);};
@@ -431,7 +633,7 @@ function drawCodes(){ const c=car(), out=[], id=st.active;
       h('div',{class:'scroll'},h('table',{style:'margin-top:8px'},h('thead',{},h('tr',{},h('th',{style:'width:110px'},'Code'),h('th',{style:'width:40%'},'What it means'),h('th',{},'Check first'))),h('tbody',{},s.codes.map(k=>{const e=explain(k.code); return h('tr',{},h('td',{style:'white-space:nowrap'},h('b',{},k.code),h('div',{class:'muted sm'},k.status==='pending'?'Pending':'Confirmed'),d&&d.added.includes(k.code)?h('div',{class:'bad sm'},'New'):null),h('td',{class:e.known?'':'muted'},e.title,e.area?h('div',{class:'muted sm'},e.area):null),h('td',{class:'muted'},e.check));})))))); });
   if(!c.scans.length) out.push(h('div',{class:'card'},h('p',{class:'muted'},'No scans for this car yet.')));
   $('#body').replaceChildren(...out); }
-$('#carSel').onchange=e=>{st.active=e.target.value;sel=car().revs.length-1;logIx=0;focusT=null;save();draw();}; $('#tLogs').onclick=()=>{view='logs';draw();}; $('#tCodes').onclick=()=>{view='codes';draw();};
+$('#carSel').onchange=e=>{liveStop();cu.live={ecu:'',jobs:null,job:'',rows:null,samples:[],on:false,note:''};cu.order=null;st.active=e.target.value;sel=car().revs.length-1;logIx=0;focusT=null;save();draw();}; $('#tLogs').onclick=()=>{view='logs';draw();}; $('#tCodes').onclick=()=>{view='codes';draw();}; $('#tCar').onclick=()=>{view='car';draw();};
 $('#bDemo').onclick=startDemo; $('#bReal').onclick=()=>{demo=false;st=real;sel=car().revs.length-1;logIx=0;focusT=null;draw();}; $('#bRev').onclick=()=>revDialog(); $('#bLog').onclick=()=>$('#fLog').click(); $('#bLim').onclick=limDialog; $('#bExp').onclick=exportAll; $('#bImp').onclick=()=>$('#fImp').click();
 $('#fLog').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)takeFile(f);}; $('#fImp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f);};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drop');}); addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop');}); addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');const f=e.dataTransfer.files[0];if(f)(/\.json$/i.test(f.name)?importFile:takeFile)(f);});

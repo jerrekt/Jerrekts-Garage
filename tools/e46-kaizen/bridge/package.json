@@ -1,0 +1,12 @@
+{
+  "name": "kaizen-bridge",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Local read-only bridge between the Kaizen page and a BMW through a K+DCAN cable.",
+  "scripts": { "start": "node bridge.js", "sim": "node bridge.js --sim", "test": "node test.js" },
+  "dependencies": {
+    "@emdzej/ediabasx-ediabas": "0.8.0",
+    "@emdzej/ediabasx-interfaces": "0.8.0",
+    "@emdzej/bimmerz-logger": "^0.1.2"
+  }
+}

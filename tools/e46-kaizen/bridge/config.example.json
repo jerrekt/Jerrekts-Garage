@@ -1,0 +1,6 @@
+{
+  "ecuPath": "C:\\EDIABAS\\Ecu",
+  "interface": "kdcan",
+  "options": { "port": "COM4" },
+  "port": 6810
+}
