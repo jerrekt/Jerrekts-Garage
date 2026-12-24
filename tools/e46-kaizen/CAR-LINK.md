@@ -64,6 +64,7 @@ Cable: K-line mode (pins 7 and 8 bridged). The BimmerGeeks cable needs its Doubl
 | If no answer | Try `"interface": "serial"`; set `EDIABASX_KLINE_DTR=0` if the cable dislikes DTR switching; raise `EDIABASX_TIMEOUT_STD_MIN_MS`. | read |
 | Modules that will not work yet | Any whose file asks for concept 0x010C or 0x010D (BMW KWP2000 on K-line): neither EdiabasX nor the bridge frames those. | read |
 | Module file names | Engine: `D_MOTOR` (also `D_0012`, `D_0010`, `D_0013`, `D_0014`). Address-style groups exist for the rest (`D_0080` cluster, `D_00D0` light module, `D_ZKE_GM` body, `D_ABSKWP`, `D_0044`, `D_0056`, `D_0057`, `D_005B`, `D_00B0` ...). | read (DetectVehicleBmwBase.cs) |
+| Gearbox swap | BJ (2026-12-24): the manual swap was done by someone else and may only be missing the coding. P0600 could be leftover automatic gearbox coding; that is an inference from the E36 research thread, not checked. | reported / guess |
 | Vehicle order / VIN | Order: `D_0080` or `D_00D0`, job `C_FA_LESEN`. VIN: `D_0080` `AIF_FG_NR_LESEN`, `D_0010` `AIF_LESEN`, `EWS3` `FGNR_LESEN`. A 2001 car is usually coded by ZCS, not a vehicle order. | read / last sentence is a guess |
 
 ## E36 M3 (1997, S52, MS41.1)
@@ -72,8 +73,8 @@ Cable: K-line mode (pins 7 and 8 bridged). The BimmerGeeks cable needs its Doubl
 |---|---|---|
 | Port | Round 20-pin plug under the hood, with an adapter. ABS and cluster may need an ADS interface. | from the earlier web research (vault note) |
 | Protocol | DS2 era, so the same path as the E46 should apply. | guess |
-| Engine computer | DS2, 9600 baud 8E1, address 0x12, module file `MS411DS1`. Reachable from the dash 16-pin socket with pins 7 and 8 joined; other modules need the under-hood 20-pin. Gearbox module is not fitted. | from the E36 research thread (vault `projects/e36-diagnosis-notes.md`, `data/diagnostics/e36.json`), not tested |
+| Engine computer | DS2, 9600 baud 8E1, address 0x12, module file `MS411DS1`. Reachable from the dash 16-pin socket with pins 7 and 8 joined; other modules need the under-hood 20-pin. Gearbox module is not fitted. BJ (2026-12-24): the car now has a replacement engine computer from Kassel Performance with the manual swap in its tune, so its MS41 version is unknown. Run IDENT first and only use `MS411DS1` if it reports MS41.1. BJ owns a 20-pin adapter (wiring not metered yet). | from the E36 research thread (vault `projects/e36-diagnosis-notes.md`, `data/diagnostics/e36.json`), not tested |
 
-## F30 (N20)
+## F30 (2013, N20)
 
 Not set up. Needs an ENET cable and the newer module files (`G_`-style groups such as `G_ZGW`, `G_CAS`, `G_FRM`; vehicle order through `STATUS_VCM_GET_FA` on `G_ZGW`). EdiabasX has an ENET interface; the bridge has no F30 profile yet. Source: EdiabasLib DetectVehicleBmwBase.cs (read).
