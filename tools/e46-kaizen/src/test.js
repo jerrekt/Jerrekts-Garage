@@ -26,4 +26,12 @@ const f=c.fuelMap(bad);console.log(f.y,f.ye,f.cells.map(r=>r.map(x=>x.n?x.v.toFi
   const w=c.windows(Lg); A(w.trimIdle.length>5&&w.trimDrive.length>3&&Math.max(...w.trimDrive)<2); A.equal(c.fuelMap(Lg).y,'load'); }
 // Engine speed and trims only: hunting is flagged, with the caveat about the pedal
 { const r=['TIME [s],Engine Speed [RPM],Lambda Controller Integrator (Bank 1),Lambda Controller Integrator (Bank 2)']; for(let i=0;i<600;i++)r.push(`${(i*0.1).toFixed(1)},${720+(i>200&&i<400?200*Math.sin(i/4):0)},1.0,1.0`); const e=c.detect(go(r.join('\n'))); A(e.length&&e.every(x=>x.rule==='hunt')&&/pedal/.test(e[0].look)); }
+// Fault codes
+{ const k=require('./codes.js'); const x=k.extractCodes('Confirmed: P0365, P0600 p1135 P 1152\nPending P0102; P1138, P1156\nABC123 P01022 XP0300 U0100 8P0171');
+  A.deepEqual(x.map(e=>e.code),['P0365','P0600','P1135','P1152','P0102','P1138','P1156','U0100']); A.equal(x[4].status,'pending'); A.equal(x[0].status,'confirmed');
+  A.equal(k.explain('P1152').title,'Oxygen sensor heater circuit low voltage, bank 2, before the catalytic converter'); A.equal(k.explain('P0154').title,'Oxygen sensor shows no activity, bank 2, before the catalytic converter');
+  A.equal(k.explain('P0141').family,'o2heat'); A.equal(k.explain('P1353').title,'Misfire with fuel cut-off, cylinder 6'); A(!k.explain('U0100').known); A(!k.explain('P1999').known&&/BMW-specific/.test(k.explain('P1999').title));
+  A.equal(k.codePatterns(x).length,2); A.equal(k.codePatterns(k.extractCodes('P0301')).length,0); A.deepEqual(k.compareScans({codes:x},{codes:k.extractCodes('P0102 P0171')}).added,['P0171']); A.equal(k.extractCodes('nothing here 12345').length,0); }
+// Four-cylinder load uses 2 intake strokes per turn
+{ const P=c.parseCSV('Time (s),RPM,MAF (kg/h)\n0,1000,12\n1,1000,12\n2,1000,12'); A(Math.abs(c.build(P,c.autoMap(P.names),4).s.load[0]-100)<1e-9); A(Math.abs(c.build(P,c.autoMap(P.names)).s.load[0]-12e6/180000)<1e-9); }
 console.log('ALL PASS');

@@ -63,7 +63,7 @@ const sd=a=>{const m=mean(a);return a.length>1?Math.sqrt(a.reduce((s,x)=>s+(x-m)
 const pct=(a,p)=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,Math.floor(p*b.length))]:NaN;};
 
 // Turn the mapped columns into named series in fixed units, and say what was converted.
-function build(parsed,map){
+function build(parsed,map,cyl=6){
   const {names,data}=parsed, notes=[], s={};
   for(const id in map) if(map[id]!=null&&map[id]>=0) s[id]=data.map(r=>r[map[id]]);
   if(!s.t) throw new Error('Pick the time column.');
@@ -79,8 +79,8 @@ function build(parsed,map){
   if(s.knk){ const v=s.knk.filter(x=>!isNaN(x)); if(v.length&&Math.max(...v.slice(0,50000))<=0&&Math.min(...v.slice(0,50000))<0){ s.knk=s.knk.map(x=>-x); notes.push('Knock retard is negative in the file; shown as positive degrees pulled.'); } }
   // ByteLogger logs throttle as an angle. Keep the degrees and use a degree cutoff for full throttle.
   const tpsDeg=!!s.tps&&/deg|°|angle|winkel/i.test(names[map.tps]||'')&&!/%/.test(names[map.tps]||''); if(tpsDeg) notes.push('Throttle is an angle in degrees in this log.');
-  // Air per intake stroke, 6 cylinders: kg/h x 1e6 mg / (60 min x rpm x 3 strokes per rev).
-  if(!s.load&&s.maf){ s.load=s.maf.map((m,i)=>s.rpm[i]>300&&!isNaN(m)?m*1e6/(s.rpm[i]*180):NaN); notes.push('Load worked out from air flow and engine speed (6 cylinders).'); }
+  // Air per intake stroke: kg/h x 1e6 mg / (60 min x rpm x cyl/2 intake strokes per rev).
+  if(!s.load&&s.maf){ s.load=s.maf.map((m,i)=>s.rpm[i]>300&&!isNaN(m)?m*1e6/(s.rpm[i]*30*cyl):NaN); notes.push(`Load worked out from air flow and engine speed (${cyl} cylinders).`); }
   const trim=(a,b)=>a||b?s.t.map((_,i)=>{const x=a?a[i]:0,y=b?b[i]:0;return isNaN(x)?NaN:x+(isNaN(y)?0:y);}):null;
   s.tr1=trim(s.st1,s.lt1); s.tr2=trim(s.st2,s.lt2); if(!s.tr1)delete s.tr1; if(!s.tr2)delete s.tr2;
   return {s,notes,n:s.t.length,dur:s.t[s.t.length-1],tpsDeg};
