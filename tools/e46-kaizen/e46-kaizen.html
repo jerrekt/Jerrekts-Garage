@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>E46 Kaizen log</title>
+<style>
+:root{color-scheme:dark;--bg:#0e0e0f;--card:#17171a;--card2:#1f1f23;--line:#2f2f34;--text:#ece9e2;--muted:#a5a198;--gold:#c9a24a;--s1:#338ced;--s2:#e76624;--good:#0aac23;--bad:#eb6263;--warn:#fbb315}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}h1{font-size:18px}h2{font-size:15px}h3{font-size:13px}
+.muted{color:var(--muted)}.sm{font-size:12px}button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}button:hover{border-color:var(--muted)}button.main{background:var(--gold);border-color:var(--gold);color:#14110a;font-weight:600}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}textarea{resize:vertical;min-height:52px}label{display:block;font-size:12px;color:var(--muted)}label>*{margin-top:3px;font-size:14px;color:var(--text)}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}header .sp{flex:1}
+#demo{background:var(--warn);color:#1a1200;font-weight:600;padding:8px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}#demo button{background:#1a1200;color:#fff;border:0}
+main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;padding:16px 20px;max-width:1560px;margin:auto;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row .sp{flex:1}
+.rev{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px;background:none;border:1px solid transparent}.rev:hover{background:var(--card2)}.rev[aria-current=true]{background:var(--card2);border-color:var(--gold)}
+.pdca{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:12px}.pdca h3{color:var(--gold);margin-bottom:4px}.pdca p{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{font-weight:500;color:var(--muted);text-align:left;font-size:12px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right}
+.map td{border:2px solid var(--card);text-align:center;padding:5px 2px;font-size:12px;border-radius:4px}.map th{border:0;text-align:center;padding:3px;font-size:11px}
+.find{padding:10px 0;border-top:1px solid var(--line)}.find:first-of-type{border:0}.jump{padding:1px 8px;font-size:12px;margin:4px 4px 0 0}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;margin-top:10px}svg{display:block;width:100%;height:auto}svg text{fill:var(--muted);font-size:11px;font-family:inherit}
+.good{color:#3ecb54}.bad{color:#f28182}
+#tip{position:fixed;pointer-events:none;background:#000;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;display:none;z-index:99;max-width:260px}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(680px,94vw);max-height:90vh}dialog::backdrop{background:#000a}.form{display:grid;gap:12px;margin:14px 0}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.key{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-right:14px}.key i{width:16px;height:3px;border-radius:2px;display:inline-block}
+.drop{outline:2px dashed var(--gold);outline-offset:-8px}details summary{cursor:pointer;color:var(--muted);font-size:12px}
+@media(max-width:1000px){main,.two,.charts{grid-template-columns:minmax(0,1fr)}.pdca{grid-template-columns:1fr 1fr}.scroll{overflow-x:auto}}
+</style></head><body>
+<header><h1>E46 Kaizen log</h1><span class="muted sm">2001 330Ci convertible</span><span class="sp"></span><button id="bDemo">See simulated example</button><button id="bLim">Limits</button><button id="bImp">Import</button><button id="bExp">Export for Claude</button><button id="bLog" class="main">Add a log</button></header>
+<div id="demo" hidden><span>SIMULATED DATA. Not from your car. Faults were planted to show how this works.</span><button id="bReal">Back to my car</button></div>
+<main><div class="card"><div class="row"><h2>Revisions</h2><span class="sp"></span><button id="bRev">New</button></div><div id="revs" style="margin:10px -6px 0"></div></div><div class="col" id="body"></div></main>
+<div id="tip"></div><dialog id="dlg"></dialog><input type="file" id="fLog" accept=".csv,.txt,.log,.tsv" hidden><input type="file" id="fImp" accept=".json" hidden>
+<script>// Pure analysis code: no DOM, so the same file runs in the page and in the node tests.
+const CH = [
+  // id, label, unit, header patterns (first match wins, in this order)
+  ['t','Time','s',[/^time|timestamp|^t$|elapsed|zeit/i]],
+  ['mis','Misfire counter','count',[/misfire|aussetzer/i]],
+  ['knk','Knock retard','deg',[/knock.*(ret|corr|adapt)|(ret).*knock|^kr\b/i]],
+  ['st1','Short trim bank 1','%',[/(short|stft|integrator|controller|lambda int).*(1|a\b)/i]],
+  ['st2','Short trim bank 2','%',[/(short|stft|integrator|controller|lambda int).*(2|b\b)/i]],
+  ['lt1','Long trim bank 1 (multiplicative)','%',[/(ltft|long|mult|adaptation).*(1|a\b)/i]],
+  ['lt2','Long trim bank 2 (multiplicative)','%',[/(ltft|long|mult|adaptation).*(2|b\b)/i]],
+  ['rpm','Engine speed','rpm',[/rpm|engine.?speed|drehzahl/i]],
+  ['spd','Road speed','km/h',[/vehicle.?speed|road.?speed|^speed|km\/?h|mph/i]],
+  ['tps','Throttle','%',[/thrott|tps|pedal/i]],
+  ['load','Load','mg/stroke',[/load|mg\/(stk|str|hub)/i]],
+  ['maf','Air flow','kg/h',[/maf|air.?flow|air.?mass|kg\/h/i]],
+  ['iat','Intake air temp','°C',[/iat|intake.*temp|air.?temp/i]],
+  ['ect','Coolant temp','°C',[/ect|clt|coolant|engine.?temp|water/i]],
+  ['ign','Ignition timing','deg',[/ignition|timing|advance|spark/i]],
+];
+const chan = id => CH.find(c=>c[0]===id);
+
+// Starting points, not BMW limits. Every one can be edited on the page.
+const LIMITS = {
+  warmC:75, trimPct:10, bankDiffPct:8, trimHoldS:2, idleRpmMax:1150, idleTpsMax:3, idleSwing:150,
+  knockDeg:3, hotC:108, coldAfterMin:12, mafMinAt:1500, gapS:2,
+};
+
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  const lines = text.split('\n').filter(l=>l.trim());
+  if(lines.length<3) throw new Error('This file has fewer than 3 lines, so there is nothing to read.');
+  const count=(l,d)=>l.split(d).length;
+  const probe=lines.slice(0,60);
+  let delim=',',best=0;
+  for(const d of ['\t',';',',']){ const m=probe.map(l=>count(l,d)).sort((a,b)=>a-b)[probe.length>>1]; if(m>best){best=m;delim=d;} }
+  if(best<2) throw new Error('No columns found. The file needs commas, semicolons or tabs between values.');
+  const split=l=>{ const o=[];let c='',q=false; for(let i=0;i<l.length;i++){const x=l[i]; if(x==='"'){ if(q&&l[i+1]==='"'){c+='"';i++;} else q=!q; } else if(x===delim&&!q){o.push(c.trim());c='';} else c+=x;} o.push(c.trim()); return o; };
+  const num=s=>{ if(s===''||s==null) return NaN; if(/^\d{1,2}:\d{2}(:\d{2}([.,]\d+)?)?$/.test(s)){const p=s.replace(',','.').split(':').map(Number);return p.reduce((a,b)=>a*60+b,0);} if(delim!==',') s=s.replace(',','.'); return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?parseFloat(s):NaN; };
+  const rows=lines.map(split);
+  // Header = last mostly-text row before the first run of mostly-numeric rows.
+  const isNum=r=>r.length>=2 && r.filter(x=>!isNaN(num(x))).length>=r.length*0.6;
+  const first=rows.findIndex((r,i)=>isNum(r)&&(!rows[i+1]||isNum(rows[i+1])));
+  if(first<1) throw new Error(first===0?'The first row is already numbers, so the columns have no names.':'No rows of numbers found.');
+  const width=rows[first].length;
+  let h=first-1; while(h>0 && rows[h].filter(Boolean).length<width*0.5) h--;
+  // A row of units under the names: merge it into the names.
+  let names=rows[h];
+  if(h>0 && rows[h-1].length===width && rows[h-1].filter(Boolean).length>=width*0.8 && names.every(x=>x.length<=10) && names.some(x=>/^[\[(]?(rpm|%|s|ms|°?c|°?f|v|kg\/h|deg|km\/h|mph)[\])]?$/i.test(x)))
+    names=rows[h-1].map((n,i)=>n+' ('+names[i].replace(/[\[\]()]/g,'')+')');
+  const data=rows.slice(first).filter(r=>r.length>=width-1).map(r=>names.map((_,i)=>num(r[i])));
+  return {names, data, skipped: rows.length-first-data.length};
+}
+
+function autoMap(names){
+  const used=new Set(), map={};
+  for(const [id,,,pats] of CH){ const i=names.findIndex((n,k)=>!used.has(k)&&pats.some(p=>p.test(n))); if(i>=0){map[id]=i;used.add(i);} }
+  return map;
+}
+const med=a=>{const b=a.filter(x=>!isNaN(x)).sort((x,y)=>x-y);return b.length?b[b.length>>1]:NaN;};
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;
+const sd=a=>{const m=mean(a);return a.length>1?Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)):NaN;};
+const pct=(a,p)=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,Math.floor(p*b.length))]:NaN;};
+
+// Turn the mapped columns into named series in fixed units, and say what was converted.
+function build(parsed,map){
+  const {names,data}=parsed, notes=[], s={};
+  for(const id in map) if(map[id]!=null&&map[id]>=0) s[id]=data.map(r=>r[map[id]]);
+  if(!s.t) throw new Error('Pick the time column.');
+  if(!s.rpm) throw new Error('Pick the engine speed column.');
+  const keep=[]; s.t.forEach((v,i)=>{if(!isNaN(v))keep.push(i);});
+  for(const id in s) s[id]=keep.map(i=>s[id][i]);
+  const tn=names[map.t]||'', step=med(s.t.slice(1).map((v,i)=>v-s.t[i]));
+  if(/\bms\b|milli/i.test(tn)||(!/\bs\b|sec/i.test(tn)&&step>=15)){ s.t=s.t.map(v=>v/1000); notes.push('Time read as milliseconds.'); }
+  const t0=s.t[0]; s.t=s.t.map(v=>v-t0);
+  for(const id of ['ect','iat']) if(s[id]&&(/°?\bf\b|fahr/i.test(names[map[id]])||(id==='ect'&&pct(s.ect.filter(x=>!isNaN(x)),.9)>130))){ s[id]=s[id].map(v=>(v-32)/1.8); notes.push(chan(id)[1]+' converted from °F.'); }
+  if(s.spd&&/mph/i.test(names[map.spd])){ s.spd=s.spd.map(v=>v*1.609344); notes.push('Road speed converted from mph.'); }
+  for(const id of ['st1','st2','lt1','lt2']) if(s[id]){ const v=s[id].filter(x=>!isNaN(x)); if(v.length&&v.every(x=>x>0.4&&x<1.7)&&Math.abs(med(v)-1)<0.35){ s[id]=s[id].map(x=>(x-1)*100); notes.push(chan(id)[1]+' read as a factor (1.00 = no correction) and shown in %.'); } }
+  if(s.knk){ const v=s.knk.filter(x=>!isNaN(x)); if(v.length&&Math.max(...v.slice(0,50000))<=0&&Math.min(...v.slice(0,50000))<0){ s.knk=s.knk.map(x=>-x); notes.push('Knock retard is negative in the file; shown as positive degrees pulled.'); } }
+  const trim=(a,b)=>a||b?s.t.map((_,i)=>{const x=a?a[i]:0,y=b?b[i]:0;return isNaN(x)?NaN:x+(isNaN(y)?0:y);}):null;
+  s.tr1=trim(s.st1,s.lt1); s.tr2=trim(s.st2,s.lt2); if(!s.tr1)delete s.tr1; if(!s.tr2)delete s.tr2;
+  return {s,notes,n:s.t.length,dur:s.t[s.t.length-1]};
+}
+
+// Join samples where test(i) is true into events, bridging short breaks.
+function runs(t,test,minS,bridge=0.6){
+  const out=[];let a=-1,z=-1;
+  for(let i=0;i<t.length;i++){ if(test(i)){ if(a<0)a=i; z=i; } else if(a>=0&&t[i]-t[z]>bridge){ if(t[z]-t[a]>=minS)out.push([a,z]); a=-1; } }
+  if(a>=0&&t[z]-t[a]>=minS)out.push([a,z]);
+  return out;
+}
+// Idle only counts after 3 s, so revs falling back to idle are not mistaken for hunting.
+function settledIdle(s,L){ let since=null; return s.t.map((t,i)=>{ const id=s.rpm[i]>400&&s.rpm[i]<L.idleRpmMax&&(!s.tps||s.tps[i]<=L.idleTpsMax)&&(!s.spd||s.spd[i]<3); if(!id){since=null;return false;} if(since===null)since=t; return t-since>=3; }); }
+const RULES = {
+  lean:['Running lean','fuel'], rich:['Running rich','fuel'], bank:['Banks disagree','fuel'], misfire:['Misfire counted','fire'],
+  hunt:['Idle hunting','idle'], knock:['Knock retard','fire'], mafdrop:['Air flow signal dropped out','signal'],
+  hot:['Running hot','heat'], cold:['Never warmed up','heat'], gap:['Logger lost data','signal'], rpmdrop:['Engine speed reading dropped out','signal'],
+};
+function detect(log,L=LIMITS){
+  const {s}=log,t=s.t,ev=[]; const avg=(a,i,j)=>mean(a.slice(i,j+1).filter(x=>!isNaN(x)));
+  const add=(rule,i,j,value,text,look)=>ev.push({rule,t0:t[i],t1:t[j],value,text,look,rpm:Math.round(avg(s.rpm,i,j)),ect:s.ect?Math.round(avg(s.ect,i,j)):null});
+  const running=i=>s.rpm[i]>400, warm=i=>running(i)&&(!s.ect||s.ect[i]>=L.warmC), wot=i=>s.tps&&s.tps[i]>75;
+  const settled=settledIdle(s,L);
+  for(const [k,b] of [['tr1',1],['tr2',2]]) if(s[k]){
+    for(const [i,j] of runs(t,i=>warm(i)&&!wot(i)&&s[k][i]>=L.trimPct,L.trimHoldS)){ const v=avg(s[k],i,j), id=avg(s.rpm,i,j)<L.idleRpmMax;
+      add('lean',i,j,v,`Bank ${b} is adding ${v.toFixed(0)}% fuel`, id?'Lean mostly at idle points to a vacuum leak: intake boots, crankcase vent (CCV), oil filler cap. Smoke test it.':'Lean under load points to the airflow meter reading low, or weak fuel pressure.'); }
+    for(const [i,j] of runs(t,i=>warm(i)&&!wot(i)&&s[k][i]<=-L.trimPct,L.trimHoldS)){ const v=avg(s[k],i,j);
+      add('rich',i,j,v,`Bank ${b} is pulling ${(-v).toFixed(0)}% fuel`,'Check for a leaking injector, high fuel pressure, or an airflow meter reading high.'); }
+  }
+  if(s.tr1&&s.tr2) for(const [i,j] of runs(t,i=>warm(i)&&!wot(i)&&Math.abs(s.tr1[i]-s.tr2[i])>=L.bankDiffPct,L.trimHoldS)){ const v=avg(s.tr1,i,j)-avg(s.tr2,i,j);
+    add('bank',i,j,Math.abs(v),`Bank ${v>0?1:2} needs ${Math.abs(v).toFixed(0)}% more fuel than bank ${v>0?2:1}`,'One bank only: look at that bank\'s oxygen sensor, exhaust leak or injectors, not the airflow meter.'); }
+  if(s.mis){ let p=NaN,cur=null; for(let i=0;i<t.length;i++){ const v=s.mis[i]; if(isNaN(v))continue; if(!isNaN(p)&&v>p){ if(cur&&t[i]-t[cur.j]<3){cur.j=i;cur.n+=v-p;} else { if(cur)push(cur); cur={i,j:i,n:v-p}; } } p=v; } if(cur)push(cur);
+    function push(c){ add('misfire',c.i,c.j,c.n,`${c.n} misfire${c.n===1?'':'s'} counted`,'Swap the coil and plug to another cylinder and see if the count follows. Rule this out before touching the tune.'); } }
+  if(s.knk) for(const [i,j] of runs(t,i=>running(i)&&s.knk[i]>=L.knockDeg,0,1)){ const v=Math.max(...s.knk.slice(i,j+1).filter(x=>!isNaN(x)));
+    add('knock',i,j,v,`${v.toFixed(1)}° of timing pulled`,'Do not add timing here. Check fuel octane, intake temperature and lean running first.'); }
+  // Idle hunting: rolling 5 s windows at idle.
+  { const flags=new Uint8Array(t.length); let a=0; for(let i=0;i<t.length;i++){ while(t[i]-t[a]>5)a++; if(t[i]-t[a]<4||!warm(i))continue; let ok=true,lo=1e9,hi=0; for(let k=a;k<=i;k++){ if(!settled[k]){ok=false;break;} lo=Math.min(lo,s.rpm[k]);hi=Math.max(hi,s.rpm[k]); } if(ok&&hi-lo>=L.idleSwing) for(let k=a;k<=i;k++)flags[k]=1; }
+    for(const [i,j] of runs(t,i=>flags[i],3,2)){ const w=s.rpm.slice(i,j+1).filter(x=>!isNaN(x)), v=pct(w,.98)-pct(w,.02); add('hunt',i,j,v,`Idle swings about ${Math.round(v)} rpm`,'Look for a vacuum leak, a dirty idle control valve, or an unstable airflow signal.'); } }
+  if(s.maf) for(const [i,j] of runs(t,i=>s.rpm[i]>=L.mafMinAt&&s.maf[i]<5&&!(s.tps&&s.tps[i]<=L.idleTpsMax),0)) add('mafdrop',i,j,0,'Air flow reads near zero with the engine pulling','Matches the pending P0102 on file. Wiggle the airflow meter plug and check its fuse before buying a sensor.');
+  { for(let i=2;i<t.length-1;i++) if(s.rpm[i]<100&&s.rpm[i-1]>900){ let j=i; while(j<t.length-1&&s.rpm[j]<100)j++; if(t[j]-t[i]<1.5&&s.rpm[j]>700) add('rpmdrop',i,j,0,'Engine speed read zero for a moment while running','A speed reading that vanishes for under two seconds is usually a crank sensor or wiring fault.'); i=j; } }
+  if(s.ect){ for(const [i,j] of runs(t,i=>s.ect[i]>=L.hotC,3)) {const v=Math.max(...s.ect.slice(i,j+1).filter(x=>!isNaN(x))); add('hot',i,j,v,`Coolant reached ${Math.round(v)} °C`,'Stop and let it cool. Check level, fan and thermostat before driving it again.');}
+    if(log.dur>=L.coldAfterMin*60){ const hi=pct(s.ect.filter(x=>!isNaN(x)),.98); if(hi<L.warmC) add('cold',0,t.length-1,hi,`Coolant only reached ${Math.round(hi)} °C in ${Math.round(log.dur/60)} min`,'Thermostat likely stuck open. The DME adds fuel when cold, so fix this before tuning.'); } }
+  for(let i=1;i<t.length;i++) if(t[i]-t[i-1]>L.gapS) add('gap',i-1,i,t[i]-t[i-1],`No data for ${(t[i]-t[i-1]).toFixed(1)} s`,'Check the cable and the 1 ms latency setting.');
+  return ev.sort((a,b)=>a.t0-b.t0);
+}
+
+// Ten-second windows feed the control charts. Only warm, running engine time counts.
+const METRICS = {
+  trimIdle:['Fuel correction at idle','%','How hard the DME corrects fuel at idle, either way. Lower is better.'],
+  trimDrive:['Fuel correction driving','%','The same while driving, full throttle left out. Lower is better.'],
+  idle:['Idle wobble','rpm','Spread (standard deviation) of engine speed at idle. Lower is better.'],
+  knock:['Timing pulled for knock','deg','Largest knock retard in each window. Lower is better.'],
+  misfire:['Misfires','per 10 s','Misfires counted in each window. Lower is better.'],
+};
+function windows(log,L=LIMITS,W=10){
+  const {s}=log,t=s.t,settled=settledIdle(s,L),out={trimIdle:[],trimDrive:[],idle:[],knock:[],misfire:[]}; let i=0;
+  while(i<t.length){ const w0=t[i]; let j=i; while(j<t.length&&t[j]-w0<W)j++; const ix=[]; for(let k=i;k<j;k++) if(s.rpm[k]>400&&(!s.ect||s.ect[k]>=L.warmC)) ix.push(k);
+    if(j<=i)break;
+    if(ix.length>=5&&ix.length>=(j-i)*0.8&&t[j-1]-w0>=W*0.7){
+      const g=(a)=>ix.map(k=>a[k]).filter(x=>!isNaN(x));
+      const tr=[s.tr1,s.tr2].filter(Boolean).map(a=>ix.filter(k=>!(s.tps&&s.tps[k]>75)).map(k=>a[k]).filter(x=>!isNaN(x))).filter(a=>a.length);
+      const id=ix.every(k=>settled[k]), drive=ix.every(k=>s.rpm[k]>=L.idleRpmMax);
+      // Idle and driving are separate processes, so windows that mix them are left out of the fuel charts.
+      if(tr.length&&(id||drive)) out[id?'trimIdle':'trimDrive'].push(Math.max(...tr.map(a=>Math.abs(mean(a)))));
+      if(id) out.idle.push(sd(g(s.rpm)));
+      if(s.knk&&g(s.knk).length) out.knock.push(Math.max(0,...g(s.knk)));
+      if(s.mis){ const m=g(s.mis); let c=0; for(let k=1;k<m.length;k++) if(m[k]>m[k-1])c+=m[k]-m[k-1]; if(m.length)out.misfire.push(c); }
+    } i=j; }
+  return out;
+}
+// Individuals chart limits from the baseline: mean +/- 2.66 x average moving range.
+function limits(base){ if(base.length<8) return null; const m=mean(base),mr=mean(base.slice(1).map((v,i)=>Math.abs(v-base[i]))); return {mean:m,ucl:m+2.66*mr,lcl:Math.max(0,m-2.66*mr)}; }
+// Before/after call: needs enough windows and a shift bigger than the noise (Welch t, |t| >= 3).
+function compare(a,b){
+  if(a.length<8||b.length<8) return {call:'short',text:'Not enough data',a:mean(a),b:mean(b),na:a.length,nb:b.length};
+  const ma=mean(a),mb=mean(b),se=Math.sqrt(sd(a)**2/a.length+sd(b)**2/b.length); const same=Math.abs(ma-mb)<1e-9, k=se>0?(mb-ma)/se:(same?0:Math.sign(mb-ma)*99);
+  const call=Math.abs(k)<3?'flat':k<0?'better':'worse';
+  return {call,text:{flat:'No clear change',better:'Better',worse:'Worse'}[call],a:ma,b:mb,na:a.length,nb:b.length};
+}
+// Average total trim by engine speed and load, the table a tuner corrects from.
+function fuelMap(log,L=LIMITS){
+  const {s}=log, y=s.load?'load':s.maf?'maf':s.tps?'tps':null; if(!y||!(s.tr1||s.tr2)) return null;
+  const xe=[500,1000,1500,2000,2500,3000,3500,4000,5000,6000,7000]; const ys=s[y].filter(v=>!isNaN(v)); const top=pct(ys,.995); const raw=top/7, mag=10**Math.floor(Math.log10(raw)), st=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw); if(!st) return null;
+  const ye=Array.from({length:8},(_,i)=>+(i*st).toFixed(3)); const cells=ye.slice(1).map(()=>xe.slice(1).map(()=>({n:0,sum:0})));
+  for(let i=0;i<s.t.length;i++){ if(s.ect&&!(s.ect[i]>=L.warmC)) continue; if(s.tps&&s.tps[i]>75) continue; const v=[s.tr1,s.tr2].filter(Boolean).map(a=>a[i]).filter(z=>!isNaN(z)); if(!v.length||isNaN(s[y][i]))continue;
+    const cx=xe.findIndex((e,k)=>k<xe.length-1&&s.rpm[i]>=e&&s.rpm[i]<xe[k+1]), cy=Math.min(6,Math.floor(s[y][i]/st)); if(cx<0||cy<0)continue; const c=cells[cy][cx]; c.n++; c.sum+=mean(v); }
+  return {y,xe,ye,cells:cells.map(r=>r.map(c=>({n:c.n,v:c.n?c.sum/c.n:null})))};
+}
+if(typeof module!=='undefined') module.exports={CH,LIMITS,RULES,METRICS,parseCSV,autoMap,build,detect,windows,limits,compare,fuelMap,mean,sd};
+</script><script>// SIMULATED logs, for the demo and the tests only. Faults are planted on purpose. Not from a real car.
+function simLog(opt={}){
+  const o=Object.assign({seed:1,min:8,leak:14,hunt:220,knock:5,misfire:true,mafdrop:true},opt); let r=o.seed*7919; const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647;}, nz=()=>rnd()+rnd()+rnd()-1.5;
+  const out=['Time (s),RPM,Throttle (%),Load (mg/stk),MAF (kg/h),Coolant temp (C),STFT 1 (%),STFT 2 (%),LTFT 1 (%),LTFT 2 (%),Ignition advance (deg),Knock retard (deg),Misfire count,Vehicle speed (km/h)'];
+  let mis=0,rpm=800; const N=o.min*600;
+  for(let i=0;i<N;i++){ const t=i/10, ph=t%120, idle=ph<45, pull=ph>=95&&ph<103;
+    const tps=idle?0.5:pull?62:14+6*Math.sin(t/3), tgt=idle?750+o.hunt/2*Math.sin(t*1.6):pull?2500+(ph-95)*430:2300+500*Math.sin(t/7); rpm+=(tgt-rpm)*0.35; const R=rpm+nz()*10;
+    const load=idle?95:pull?520:210+40*Math.sin(t/3); let maf=load*R*3*60/1e6; if(o.mafdrop&&t>200&&t<201.2)maf=0.4;
+    const lean=o.leak*(idle?1:pull?0.25:0.4); const kn=o.knock&&pull&&ph>98&&ph<101?o.knock+nz()*0.4:0;
+    if(o.misfire&&idle&&i%90===0&&t>60)mis+=2;
+    out.push([t.toFixed(1),R.toFixed(0),tps.toFixed(1),load.toFixed(0),maf.toFixed(1),Math.min(92,70+t/6).toFixed(0),(lean*0.4+nz()*1.6).toFixed(1),(lean*0.4+nz()*1.6).toFixed(1),(lean*0.6).toFixed(1),(lean*0.6).toFixed(1),(idle?12:pull?22-kn:30).toFixed(1),kn.toFixed(1),mis,(idle?0:55+10*Math.sin(t/9)).toFixed(0)].join(',')); }
+  return out.join('\n');
+}
+if(typeof module!=='undefined') module.exports={simLog};
+</script><script>const $=s=>document.querySelector(s), KEY='e46-kaizen-v1', NS='http://www.w3.org/2000/svg';
+function h(tag,props,...kids){ const e=document.createElement(tag); for(const k in props||{}){ if(k==='class')e.className=props[k]; else if(k==='style')e.style.cssText=props[k]; else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]); else if(k in e&&k!=='list')e[k]=props[k]; else e.setAttribute(k,props[k]); } kids.flat().forEach(c=>c!=null&&e.append(c)); return e; }
+function v(tag,a,...kids){ const e=document.createElementNS(NS,tag); for(const k in a)e.setAttribute(k,a[k]); kids.flat().forEach(c=>c!=null&&e.append(c)); return e; }
+const fmt=(x,d=1)=>x==null||isNaN(x)?'none':(+x).toFixed(d), clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const fresh=()=>({v:1,limits:{...LIMITS},revs:[{n:0,date:today(),kind:'Baseline',change:'Car as it sits',why:'Everything later is compared against this',expect:'',file:null,logs:[],verdict:''}]});
+let real; try{ real=JSON.parse(localStorage.getItem(KEY)); }catch(e){} if(!real||!valid(real)) real=fresh();
+let st=real, demo=false, sel=st.revs.length-1, logIx=0, focusT=null;
+function valid(d){ return d&&d.v===1&&Array.isArray(d.revs)&&d.revs.length>0&&d.revs.every(r=>typeof r.n==='number'&&Array.isArray(r.logs)&&r.logs.every(l=>l.windows&&Array.isArray(l.events)&&l.trace)); }
+function save(){ if(demo)return true; try{localStorage.setItem(KEY,JSON.stringify(real));return true;}catch(e){ alertBox('Not saved','The browser storage is full or blocked. Use "Export for Claude" now so nothing is lost.');return false;} }
+function tip(ev,lines){ const t=$('#tip'); if(!lines){t.style.display='none';return;} t.replaceChildren(...lines.map((l,i)=>h('div',{style:i?'color:var(--muted)':'font-weight:600'},l))); t.style.display='block'; const r=t.getBoundingClientRect(); t.style.left=Math.max(4,Math.min(innerWidth-r.width-8,ev.clientX+14))+'px'; t.style.top=Math.max(4,Math.min(innerHeight-r.height-8,ev.clientY+14))+'px'; }
+function open(...kids){ const d=$('#dlg'); d.replaceChildren(...kids); if(!d.open)d.showModal(); return d; }
+const close=()=>$('#dlg').close();
+function alertBox(t,m){ open(h('h2',{},t),h('p',{style:'margin:10px 0 16px'},m),h('button',{class:'main',onclick:close},'OK')); }
+
+function pool(rev){ const o=Object.fromEntries(Object.keys(METRICS).map(k=>[k,[]])); rev.logs.forEach(l=>{for(const k in o)o[k].push(...(l.windows[k]||[]));}); return o; }
+const withLogs=()=>st.revs.filter(r=>r.logs.length);
+function summarise(log,name){ const N=900,s=log.s,step=log.dur/N||1,tr={t:[],rpm:[],tr1:[],tr2:[],knk:[]}; let i=0;
+  for(let b=0;b<N&&i<log.n;b++){ const end=(b+1)*step,j0=i; while(i<log.n&&(s.t[i]<end||b===N-1))i++; if(i===j0)continue; tr.t.push(+s.t[j0].toFixed(1)); for(const k of ['rpm','tr1','tr2','knk']){ if(!s[k])continue; const a=s[k].slice(j0,i).filter(x=>!isNaN(x)); tr[k].push(a.length?+(k==='knk'?Math.max(...a):mean(a)).toFixed(k==='rpm'?0:1):null); } }
+  const round=a=>a.map(x=>+x.toFixed(3)), w=windows(log,st.limits); for(const k in w)w[k]=round(w[k]);
+  return {name,added:today(),dur:+log.dur.toFixed(1),n:log.n,has:Object.keys(s).filter(k=>k!=='tr1'&&k!=='tr2'),notes:log.notes,windows:w,events:detect(log,st.limits).map(e=>({...e,value:+(+e.value).toFixed(2),t0:+e.t0.toFixed(1),t1:+e.t1.toFixed(1)})),fuel:fuelMap(log,st.limits),trace:tr}; }
+
+// ---- adding a log
+async function takeFile(f){ try{ const p=parseCSV(await f.text()); mapDialog(p,f.name); }catch(e){ alertBox('Could not read '+f.name,e.message); } }
+function mapDialog(p,name){ const m=autoMap(p.names), sels={}; const err=h('p',{class:'bad',role:'alert'});
+  const field=([id,label,unit])=>{ const s=h('select',{},h('option',{value:-1},'Not in this log'),p.names.map((n,i)=>h('option',{value:i},n||'Column '+(i+1)))); s.value=m[id]??-1; sels[id]=s; return h('label',{},`${label} (${unit})`,s); };
+  const rs=h('select',{},st.revs.map((r,i)=>h('option',{value:i},`Rev ${r.n}: ${r.change}`))); rs.value=sel;
+  open(h('h2',{},'Check the columns'),h('p',{class:'muted',style:'margin-top:4px'},`${name}: ${p.data.length.toLocaleString()} rows. Fix any column that is matched wrong.`+(p.skipped?` ${p.skipped} broken rows were skipped.`:'')),
+    h('div',{class:'form'},h('label',{},'Which revision was on the car?',rs),h('div',{class:'g2'},CH.map(field))),err,
+    h('div',{class:'row'},h('button',{class:'main',onclick:()=>{ try{ const mm={}; for(const k in sels)if(+sels[k].value>=0)mm[k]=+sels[k].value; const log=build(p,mm); const r=st.revs[+rs.value]; r.logs.push(summarise(log,name)); sel=+rs.value; logIx=r.logs.length-1; focusT=null; close(); save(); draw(); }catch(e){err.textContent=e.message;} }},'Add log'),h('button',{onclick:close},'Cancel'))); }
+
+function revDialog(edit){ const r=edit||{kind:'Repair',change:'',why:'',expect:'',date:today(),file:null}; let file=r.file; const f={}; const err=h('p',{class:'bad',role:'alert'});
+  f.date=h('input',{type:'date',value:r.date}); f.kind=h('select',{},['Baseline','Repair','Tune','Revert'].map(k=>h('option',{},k))); f.kind.value=r.kind; for(const k of ['change','why','expect']) f[k]=h('textarea',{value:r[k]});
+  const fl=h('p',{class:'sm muted',style:'overflow-wrap:anywhere'},file?`${file.name}, fingerprint ${file.sha256.slice(0,12)}`:'No tune file recorded');
+  const bin=h('input',{type:'file',onchange:async e=>{const x=e.target.files[0]; if(!x)return; if(!crypto.subtle){err.textContent='This browser can\'t fingerprint files here.';return;} const d=await crypto.subtle.digest('SHA-256',await x.arrayBuffer()); file={name:x.name,size:x.size,sha256:[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}; const twin=st.revs.find(q=>q!==edit&&q.file&&q.file.sha256===file.sha256); fl.textContent=`${file.name}, ${file.size.toLocaleString()} bytes, fingerprint ${file.sha256.slice(0,12)}`+(twin?`. Same file as rev ${twin.n}.`:''); }});
+  open(h('h2',{},edit?`Edit rev ${r.n}`:`New revision`),h('p',{class:'muted',style:'margin-top:4px'},'Change one thing per revision, or the log can\'t tell you which change did it.'),
+    h('div',{class:'form'},h('div',{class:'g2'},h('label',{},'Date',f.date),h('label',{},'Type',f.kind)),h('label',{},'What changed',f.change),h('label',{},'Why, from which finding',f.why),h('label',{},'What should improve',f.expect),h('label',{},'Tune file (.bin). It stays on this computer; only its name, size and fingerprint are saved.',bin),fl),err,
+    h('div',{class:'row'},h('button',{class:'main',onclick:()=>{ if(!f.change.value.trim()){err.textContent='Say what changed.';f.change.focus();return;} const o={date:f.date.value||today(),kind:f.kind.value,change:f.change.value.trim(),why:f.why.value.trim(),expect:f.expect.value.trim(),file}; if(edit)Object.assign(edit,o); else { st.revs.push({n:Math.max(...st.revs.map(x=>x.n))+1,logs:[],verdict:'',...o}); sel=st.revs.length-1;logIx=0;focusT=null; } close();save();draw(); }},'Save'),h('button',{onclick:close},'Cancel'))); }
+
+// ---- charts
+function traceChart(log){ const T=log.trace,W=1100,L=46,R=10,x=t=>L+(W-L-R)*t/(log.dur||1); const rows=[{k:['rpm'],label:'Engine speed, rpm'},{k:['tr1','tr2'],label:'Fuel correction, %',zero:true},{k:['knk'],label:'Knock retard, deg',min0:true}].filter(r=>r.k.some(k=>T[k]&&T[k].length)); const H=112,G=30,tot=rows.length*(H+G)+24;
+  const svg=v('svg',{viewBox:`0 0 ${W} ${tot}`,role:'img','aria-label':'Log over time with flagged sections shaded'}); const cols={rpm:'#ece9e2',tr1:'var(--s1)',tr2:'var(--s2)',knk:'#ece9e2'}, lab={rpm:'Engine speed',tr1:'Bank 1',tr2:'Bank 2',knk:'Knock retard'};
+  const band=(a,b,o)=>svg.append(v('rect',{x:x(a),y:18,width:Math.max(3,x(b)-x(a)),height:tot-42,fill:'var(--warn)',opacity:o})); const spans=[];
+  log.events.filter(e=>e.rule!=='cold').forEach(e=>{ const q=spans[spans.length-1]; if(q&&e.t0<=q[1])q[1]=Math.max(q[1],e.t1); else spans.push([e.t0,e.t1]); }); spans.forEach(q=>band(q[0],q[1],.16)); const on=log.events.find(e=>e.t0===focusT); if(on)band(on.t0,on.t1,.4);
+  rows.forEach((r,ri)=>{ const y0=ri*(H+G)+20; const vals=r.k.flatMap(k=>T[k]||[]).filter(z=>z!=null); let lo=Math.min(...vals),hi=Math.max(...vals); if(r.k[0]==='rpm'){lo=0;hi=Math.max(1000,Math.ceil(hi/1000)*1000);} if(r.zero){const m=Math.max(10,Math.ceil(Math.max(-lo,hi)/5)*5);lo=-m;hi=m;} if(r.min0){lo=0;hi=Math.max(5,Math.ceil(hi));} const y=z=>y0+H-(z-lo)/(hi-lo)*H;
+    svg.append(v('text',{x:L,y:y0-6},r.label)); [lo,(lo+hi)/2,hi].forEach(g=>{svg.append(v('line',{x1:L,x2:W-R,y1:y(g),y2:y(g),stroke:'var(--line)'}),v('text',{x:L-6,y:y(g)+4,'text-anchor':'end'},(+g.toFixed(1)).toLocaleString()));});
+    r.k.forEach(k=>{ if(!T[k]||!T[k].length)return; let d='',pen=false; T[k].forEach((z,i)=>{ if(z==null||(i&&T.t[i]-T.t[i-1]>Math.max(3,log.dur/200))){pen=false;} if(z!=null){d+=(pen?'L':'M')+x(T.t[i]).toFixed(1)+' '+y(z).toFixed(1);pen=true;} }); svg.append(v('path',{d,fill:'none',stroke:cols[k],'stroke-width':1.5,'stroke-linejoin':'round'})); }); });
+  const ts=[5,10,30,60,120,300,600,1200,3600].find(q=>log.dur/q<=10)||7200; for(let q=0;q<=log.dur+.5;q+=ts)svg.append(v('text',{x:x(Math.min(q,log.dur)),y:tot-6,'text-anchor':q?(q>log.dur*.97?'end':'middle'):'start'},clock(q)));
+  const cross=v('line',{y1:18,y2:tot-24,stroke:'var(--muted)',opacity:0}); svg.append(cross);
+  svg.addEventListener('pointermove',ev=>{ const b=svg.getBoundingClientRect(),t=((ev.clientX-b.left)/b.width*W-L)/(W-L-R)*log.dur; let i=T.t.findIndex(z=>z>=t); if(t<0||i<0){tip();cross.setAttribute('opacity',0);return;} cross.setAttribute('x1',x(T.t[i]));cross.setAttribute('x2',x(T.t[i]));cross.setAttribute('opacity',1); const hit=log.events.filter(e=>e.t0<=t+1&&e.t1>=t-1&&e.rule!=='cold').map(e=>e.text); tip(ev,[clock(T.t[i]),...['rpm','tr1','tr2','knk'].filter(k=>T[k]&&T[k][i]!=null).map(k=>`${T[k][i]} ${k==='rpm'?'rpm':k==='knk'?'deg':'%'}  ${lab[k]}`),...new Set(hit)]); });
+  svg.addEventListener('pointerleave',()=>{tip();cross.setAttribute('opacity',0);}); return svg; }
+
+function controlChart(k){ const [name,unit]=METRICS[k]; let pts=[],br=[]; withLogs().forEach(r=>{ const a=pool(r)[k]; if(!a.length)return; br.push({r,i:pts.length,n:a.length}); a.forEach(z=>pts.push({z,r})); }); if(!pts.length) return null;
+  const L=limits(pool(br[0].r)[k]),W=520,H=190,l=40,rr=8,top=24,bot=22, top0=Math.max(...pts.map(p=>p.z),L?L.ucl:0)*1.05||1,mg=10**Math.floor(Math.log10(top0)),hi=[1,2,3,4,6,8,10].map(q=>q*mg).find(q=>q>=top0), x=i=>l+(W-l-rr)*(i+.5)/pts.length, y=z=>top+(H-top-bot)*(1-z/hi);
+  const svg=v('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`${name} by window, grouped by revision`}); [0,hi/2,hi].forEach(g=>svg.append(v('line',{x1:l,x2:W-rr,y1:y(g),y2:y(g),stroke:'var(--line)'}),v('text',{x:l-6,y:y(g)+4,'text-anchor':'end'},fmt(g,hi<10?1:0))));
+  if(L){ svg.append(v('line',{x1:l,x2:W-rr,y1:y(L.mean),y2:y(L.mean),stroke:'var(--gold)'}),v('line',{x1:l,x2:W-rr,y1:y(L.ucl),y2:y(L.ucl),stroke:'var(--gold)','stroke-dasharray':'5 4'})); if(L.lcl>0)svg.append(v('line',{x1:l,x2:W-rr,y1:y(L.lcl),y2:y(L.lcl),stroke:'var(--gold)','stroke-dasharray':'5 4'})); }
+  br.forEach(b=>{ if(b.i)svg.append(v('line',{x1:x(b.i-.5),x2:x(b.i-.5),y1:top-8,y2:H-bot,stroke:'var(--muted)'})); if((W-l)*b.n/pts.length>36||br.length<6)svg.append(v('text',{x:x(b.i-.5)+4,y:top-10},'Rev '+b.r.n)); let d=''; for(let i=b.i;i<b.i+b.n;i++)d+=(i>b.i?'L':'M')+x(i).toFixed(1)+' '+y(pts[i].z).toFixed(1); svg.append(v('path',{d,fill:'none',stroke:'var(--s1)','stroke-width':1.25,opacity:.6})); });
+  pts.forEach((p,i)=>{ const out=L&&p.z>L.ucl+1e-9; svg.append(v('circle',{cx:x(i),cy:y(p.z),r:pts.length>150?2:3,fill:out?'var(--bad)':'var(--s1)'})); });
+  svg.addEventListener('pointermove',ev=>{const b=svg.getBoundingClientRect(),i=Math.floor(((ev.clientX-b.left)/b.width*W-l)/(W-l-rr)*pts.length); if(!pts[i])return tip(); tip(ev,[`${fmt(pts[i].z,2)} ${unit}`,`Rev ${pts[i].r.n}, window ${i-br.find(b=>b.r===pts[i].r).i+1}`,L&&pts[i].z>L.ucl?'Above the baseline limit':'']);}); svg.addEventListener('pointerleave',()=>tip());
+  return h('div',{},h('h3',{},`${name}, ${unit}`),h('p',{class:'sm muted'},L?`Baseline average ${fmt(L.mean,2)}, limit ${fmt(L.ucl,2)}`:'Limits need at least 8 baseline windows'),svg); }
+
+const mix=(a,b,f)=>'rgb('+a.map((c,i)=>Math.round(c+(b[i]-c)*f)).join(',')+')';
+function mapTable(f){ const u={load:'mg/stroke',maf:'kg/h',tps:'% throttle'}[f.y]; const cols=f.xe.slice(1).map((_,c)=>c).filter(c=>f.cells.some(r=>r[c].n)); const rows=f.cells.map((r,i)=>[r,i]).filter(([r])=>r.some(c=>c.n)).reverse();
+  return h('div',{class:'scroll'},h('table',{class:'map'},h('thead',{},h('tr',{},h('th',{},u+' \\ rpm'),cols.map(c=>h('th',{},`${f.xe[c]}+`)))),h('tbody',{},rows.map(([r,i])=>h('tr',{},h('th',{},`${f.ye[i]}+`),cols.map(c=>{const q=r[c]; if(q.n<20)return h('td',{class:'muted'},q.n?'·':''); const k=Math.min(1,Math.abs(q.v)/20); return h('td',{style:`background:${mix([56,56,56],q.v>0?[176,72,18]:[28,92,170],k)};color:#fff`,onpointermove:e=>tip(e,[`${q.v>0?'+':''}${fmt(q.v)}% fuel`,`${q.n} samples`]),onpointerleave:()=>tip()},(q.v>0?'+':'')+fmt(q.v,0)); }))))),h('p',{class:'sm muted',style:'margin-top:8px'},'Orange: DME is adding fuel (reads lean). Blue: pulling fuel (reads rich). A dot means under 20 samples.')); }
+
+// ---- page
+function draw(){ $('#demo').hidden=!demo; $('#bDemo').hidden=demo; $('#revs').replaceChildren(...st.revs.map((r,i)=>[r,i]).reverse().map(([r,i])=>h('button',{class:'rev','aria-current':String(i===sel),onclick:()=>{sel=i;logIx=0;focusT=null;draw();}},h('div',{class:'row'},h('b',{},'Rev '+r.n),h('span',{class:'muted sm'},r.kind),h('span',{class:'sp'}),h('span',{class:'sm '+(r.verdict==='Keep'?'good':r.verdict==='Revert'?'bad':'muted')},r.verdict==='Keep'?'✓ Kept':r.verdict==='Revert'?'✕ Reverted':'')),h('div',{style:'overflow-wrap:anywhere'},r.change),h('div',{class:'muted sm'},`${r.date}, ${r.logs.length} log${r.logs.length===1?'':'s'}`))));
+  const r=st.revs[sel],B=$('#body'); logIx=Math.min(logIx,Math.max(0,r.logs.length-1)); const log=r.logs[logIx]; const out=[];
+  const wl=withLogs(), prev=[...st.revs.slice(0,sel)].reverse().find(q=>q.logs.length);
+  const evs=r.logs.flatMap(l=>l.events), nm=evs.filter(e=>e.rule==='misfire').reduce((a,e)=>a+e.value,0);
+  out.push(h('div',{class:'card'},h('div',{class:'row'},h('h2',{},`Rev ${r.n}: ${r.change}`),h('span',{class:'sp'}),h('button',{onclick:()=>revDialog(r)},'Edit')),
+    h('div',{class:'pdca'},h('div',{},h('h3',{},'Plan'),h('p',{},r.why||'No reason written yet'),r.expect?h('p',{class:'muted'},'Should improve: '+r.expect):null),h('div',{},h('h3',{},'Do'),h('p',{},`${r.kind}, ${r.date}`),h('p',{class:'muted sm'},r.file?`${r.file.name} (${r.file.sha256.slice(0,12)})`:'No tune file recorded')),
+      h('div',{},h('h3',{},'Check'),h('p',{},r.logs.length?`${evs.length} flag${evs.length===1?'':'s'} in ${Math.round(r.logs.reduce((a,l)=>a+l.dur,0)/60)} min`+(nm?`, ${nm} misfires`:''):'No log yet')),
+      h('div',{},h('h3',{},'Act'),h('div',{class:'row'},['Keep','Revert'].map(k=>h('button',{'aria-pressed':String(r.verdict===k),style:r.verdict===k?'border-color:var(--gold)':'',onclick:()=>{r.verdict=r.verdict===k?'':k;save();draw();}},k)))))));
+  if(!log){ out.push(h('div',{class:'card'},h('h2',{},'No log for this revision yet'),h('p',{style:'margin-top:8px;max-width:70ch'},'Export a CSV from your logger and drop it anywhere on this page. A good log has a cold start, 5 minutes of warm idle, and the same drive every time so revisions can be compared.'),h('p',{class:'muted',style:'margin-top:8px;max-width:70ch'},'Log these if the tool has them: engine speed, load or air flow, throttle, coolant temp, short and long fuel trims for both banks, ignition timing, knock retard, misfire counters, road speed.'),h('button',{class:'main',style:'margin-top:12px',onclick:()=>$('#fLog').click()},'Add a log'))); }
+  else {
+    if(prev){ const a=pool(prev),b=pool(r); out.push(h('div',{class:'card'},h('h2',{},`Did it work? Rev ${prev.n} against rev ${r.n}`),h('div',{class:'scroll'},h('table',{style:'margin-top:8px'},h('thead',{},h('tr',{},h('th',{},'Measure'),h('th',{class:'n'},'Rev '+prev.n),h('th',{class:'n'},'Rev '+r.n),h('th',{class:'n'},'10 s windows'),h('th',{},'Call'))),h('tbody',{},Object.entries(METRICS).map(([k,[n,u,why]])=>{ const c=compare(a[k],b[k]); return h('tr',{},h('td',{},n,h('div',{class:'muted sm'},why)),h('td',{class:'n'},fmt(c.a,2)+' '+(c.na?u:'')),h('td',{class:'n'},fmt(c.b,2)+' '+(c.nb?u:'')),h('td',{class:'n'},`${c.na} / ${c.nb}`),h('td',{class:c.call==='better'?'good':c.call==='worse'?'bad':'muted'},{better:'▼ ',worse:'▲ ',flat:'',short:''}[c.call]+c.text)); })))),h('p',{class:'sm muted',style:'margin-top:8px'},'Only fair if both logs are the same drive in similar weather. It shows a difference, not proof that the change caused it.'))); }
+    const groups={}; log.events.forEach(e=>(groups[e.rule]=groups[e.rule]||[]).push(e));
+    const order=['hot','misfire','knock','rpmdrop','mafdrop','lean','rich','bank','hunt','cold','gap'];
+    const find=h('div',{class:'card'},h('h2',{},'What it found'),order.filter(k=>groups[k]).length?order.filter(k=>groups[k]).map(k=>{const g=groups[k],w=[...g].sort((a,b)=>Math.abs(b.value)-Math.abs(a.value))[0],u=g.filter((e,i)=>!i||clock(e.t0)!==clock(g[i-1].t0)); return h('div',{class:'find'},h('div',{class:'row'},h('b',{},RULES[k][0]),h('span',{class:'muted sm'},`${u.length} time${u.length===1?'':'s'}`)),h('div',{},`Worst: ${w.text}, at ${w.rpm} rpm`+(w.ect!=null?` and ${w.ect} °C`:'')),h('div',{class:'muted'},w.look),h('div',{},u.slice(0,8).map(e=>h('button',{class:'jump',title:'Show on the trace',onclick:()=>{focusT=focusT===e.t0?null:e.t0;draw();}},clock(e.t0))),u.length>8?h('span',{class:'muted sm'},` and ${u.length-8} more`):null)); }):h('p',{class:'muted',style:'margin-top:8px'},'Nothing crossed a limit.'),
+      missing(log));
+    const tcard=h('div',{class:'card'},h('div',{class:'row'},h('h2',{},'The log'),r.logs.length>1?h('select',{style:'width:auto','aria-label':'Which log',onchange:e=>{logIx=+e.target.value;focusT=null;draw();}},r.logs.map((l,i)=>h('option',{value:i,selected:i===logIx},l.name))):h('span',{class:'muted sm'},log.name),h('span',{class:'sp'}),log.trace.tr1.length&&log.trace.tr2.length?h('span',{},h('span',{class:'key'},h('i',{style:'background:var(--s1)'}),'Bank 1'),h('span',{class:'key'},h('i',{style:'background:var(--s2)'}),'Bank 2')):null,h('span',{class:'key'},h('i',{style:'background:var(--warn);opacity:.4;height:10px'}),'Flagged'),h('button',{class:'jump',onclick:()=>{open(h('h2',{},'Remove this log?'),h('p',{style:'margin:10px 0 16px'},log.name+' will be taken out of rev '+r.n+'. Your original file is not touched.'),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{r.logs.splice(logIx,1);logIx=0;close();save();draw();}},'Remove'),h('button',{onclick:close},'Cancel')));}},'Remove')),h('div',{style:'margin-top:8px'},traceChart(log)),log.notes.length?h('p',{class:'sm muted'},log.notes.join(' ')):null);
+    out.push(tcard,h('div',{class:'two'},find,h('div',{class:'card'},h('h2',{},'Fuel correction by speed and load'),log.fuel?h('div',{style:'margin-top:10px'},mapTable(log.fuel)):h('p',{class:'muted',style:'margin-top:8px'},'Needs fuel trims plus load, air flow or throttle in the log.'))));
+    const cc=Object.keys(METRICS).map(controlChart).filter(Boolean); if(cc.length)out.push(h('div',{class:'card'},h('h2',{},'Control charts across revisions'),h('p',{class:'sm muted'},`One point per 10 seconds of warm running. Solid gold is the rev ${wl[0].n} average, dashed gold its control limit. Red is above the limit.`),h('div',{class:'charts'},cc)));
+  }
+  B.replaceChildren(...out); }
+function missing(log){ const need={ect:'coolant temp',st1:'fuel trims',knk:'knock retard',mis:'misfire counters',tps:'throttle'}; const m=Object.keys(need).filter(k=>!log.has.includes(k)&&!(k==='st1'&&(log.has.includes('st2')||log.has.includes('lt1')))); return m.length?h('div',{class:'find'},h('b',{},'Not checked'),h('div',{class:'muted'},`This log has no ${m.map(k=>need[k]).join(', ')}, so those faults can't be ruled out.`)):null; }
+
+function limDialog(){ const lab={warmC:'Counts as warm, °C',trimPct:'Fuel correction, %',bankDiffPct:'Bank difference, %',trimHoldS:'Fuel fault must last, s',idleRpmMax:'Idle is below, rpm',idleTpsMax:'Closed throttle is below, %',idleSwing:'Idle swing, rpm',knockDeg:'Knock retard, deg',hotC:'Too hot, °C',coldAfterMin:'Should be warm after, min',mafMinAt:'Check air flow above, rpm',gapS:'Missing data, s'}, f={}; for(const k in lab)f[k]=h('input',{type:'number',step:'any',value:st.limits[k]});
+  open(h('h2',{},'Limits'),h('p',{class:'muted',style:'margin-top:4px'},'These are starting points, not BMW specs. Changes apply to logs you add from now on.'),h('div',{class:'form g2'},Object.keys(lab).map(k=>h('label',{},lab[k],f[k]))),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{for(const k in f){const x=parseFloat(f[k].value);if(x>0)st.limits[k]=x;}close();save();}},'Save'),h('button',{onclick:()=>{for(const k in f)f[k].value=LIMITS[k];}},'Reset'),h('button',{onclick:close},'Cancel'))); }
+function exportAll(){ const b=new Blob([JSON.stringify({...st,simulated:demo,exported:new Date().toISOString()})],{type:'application/json'}),a=h('a',{href:URL.createObjectURL(b),download:`e46-kaizen-${demo?'SIMULATED-':''}${today()}.json`}); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+async function importFile(f){ let d; try{d=JSON.parse(await f.text());}catch(e){return alertBox('Could not import','That file is not a Kaizen export.');} if(!valid(d))return alertBox('Could not import','That file is not a Kaizen export.'); if(d.simulated)return alertBox('Not imported','That export is simulated data, so it was kept out of your car\'s history.');
+  open(h('h2',{},'Replace your history?'),h('p',{style:'margin:10px 0 16px'},`The file has ${d.revs.length} revisions and ${d.revs.reduce((a,r)=>a+r.logs.length,0)} logs. You have ${real.revs.length} revisions here now, and they will be replaced.`),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{real={v:1,limits:{...LIMITS,...d.limits},revs:d.revs};st=real;demo=false;sel=real.revs.length-1;logIx=0;close();save();draw();}},'Replace'),h('button',{onclick:close},'Cancel'))); }
+function startDemo(){ demo=true; st=fresh(); const mk=(o,name)=>{const p=parseCSV(simLog(o));return summarise(build(p,autoMap(p.names)),name);};
+  Object.assign(st.revs[0],{change:'Simulated car with planted faults',logs:[mk({seed:1},'simulated-rev0.csv')]});
+  st.revs.push({n:1,date:today(),kind:'Repair',change:'Pretend repair: vacuum leak sealed',why:'Rev 0 ran lean, worst at idle',expect:'Fuel correction and idle wobble',file:null,verdict:'Keep',logs:[mk({seed:2,leak:3,hunt:40},'simulated-rev1.csv')]},{n:2,date:today(),kind:'Repair',change:'Pretend repair: coil and airflow meter plug',why:'Misfires and an air flow dropout stayed after rev 1',expect:'Misfires',file:null,verdict:'',logs:[mk({seed:3,leak:3,hunt:40,misfire:false,mafdrop:false},'simulated-rev2.csv')]}); sel=0;logIx=0;focusT=null;draw(); }
+$('#bDemo').onclick=startDemo; $('#bReal').onclick=()=>{demo=false;st=real;sel=st.revs.length-1;logIx=0;focusT=null;draw();}; $('#bRev').onclick=()=>revDialog(); $('#bLog').onclick=()=>$('#fLog').click(); $('#bLim').onclick=limDialog; $('#bExp').onclick=exportAll; $('#bImp').onclick=()=>$('#fImp').click();
+$('#fLog').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)takeFile(f);}; $('#fImp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f);};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drop');}); addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop');}); addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');const f=e.dataTransfer.files[0];if(f)(/\.json$/i.test(f.name)?importFile:takeFile)(f);});
+draw();
+</script></body></html>

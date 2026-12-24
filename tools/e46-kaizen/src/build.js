@@ -1,0 +1,1 @@
+const fs=require('fs'),d=__dirname;let p=fs.readFileSync(d+'/page.html','utf8');for(const [k,f] of [['CORE','core'],['SIM','sim'],['APP','app']])p=p.replace(`/*${k}*/`,()=>fs.readFileSync(`${d}/${f}.js`,'utf8'));fs.writeFileSync(d+'/../e46-kaizen.html',p);

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>E46 Kaizen log</title>
+<style>
+:root{color-scheme:dark;--bg:#0e0e0f;--card:#17171a;--card2:#1f1f23;--line:#2f2f34;--text:#ece9e2;--muted:#a5a198;--gold:#c9a24a;--s1:#338ced;--s2:#e76624;--good:#0aac23;--bad:#eb6263;--warn:#fbb315}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}h1{font-size:18px}h2{font-size:15px}h3{font-size:13px}
+.muted{color:var(--muted)}.sm{font-size:12px}button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}button:hover{border-color:var(--muted)}button.main{background:var(--gold);border-color:var(--gold);color:#14110a;font-weight:600}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}textarea{resize:vertical;min-height:52px}label{display:block;font-size:12px;color:var(--muted)}label>*{margin-top:3px;font-size:14px;color:var(--text)}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}header .sp{flex:1}
+#demo{background:var(--warn);color:#1a1200;font-weight:600;padding:8px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}#demo button{background:#1a1200;color:#fff;border:0}
+main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;padding:16px 20px;max-width:1560px;margin:auto;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row .sp{flex:1}
+.rev{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px;background:none;border:1px solid transparent}.rev:hover{background:var(--card2)}.rev[aria-current=true]{background:var(--card2);border-color:var(--gold)}
+.pdca{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:12px}.pdca h3{color:var(--gold);margin-bottom:4px}.pdca p{overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{font-weight:500;color:var(--muted);text-align:left;font-size:12px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right}
+.map td{border:2px solid var(--card);text-align:center;padding:5px 2px;font-size:12px;border-radius:4px}.map th{border:0;text-align:center;padding:3px;font-size:11px}
+.find{padding:10px 0;border-top:1px solid var(--line)}.find:first-of-type{border:0}.jump{padding:1px 8px;font-size:12px;margin:4px 4px 0 0}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;margin-top:10px}svg{display:block;width:100%;height:auto}svg text{fill:var(--muted);font-size:11px;font-family:inherit}
+.good{color:#3ecb54}.bad{color:#f28182}
+#tip{position:fixed;pointer-events:none;background:#000;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;display:none;z-index:99;max-width:260px}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(680px,94vw);max-height:90vh}dialog::backdrop{background:#000a}.form{display:grid;gap:12px;margin:14px 0}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.key{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-right:14px}.key i{width:16px;height:3px;border-radius:2px;display:inline-block}
+.drop{outline:2px dashed var(--gold);outline-offset:-8px}details summary{cursor:pointer;color:var(--muted);font-size:12px}
+@media(max-width:1000px){main,.two,.charts{grid-template-columns:minmax(0,1fr)}.pdca{grid-template-columns:1fr 1fr}.scroll{overflow-x:auto}}
+</style></head><body>
+<header><h1>E46 Kaizen log</h1><span class="muted sm">2001 330Ci convertible</span><span class="sp"></span><button id="bDemo">See simulated example</button><button id="bLim">Limits</button><button id="bImp">Import</button><button id="bExp">Export for Claude</button><button id="bLog" class="main">Add a log</button></header>
+<div id="demo" hidden><span>SIMULATED DATA. Not from your car. Faults were planted to show how this works.</span><button id="bReal">Back to my car</button></div>
+<main><div class="card"><div class="row"><h2>Revisions</h2><span class="sp"></span><button id="bRev">New</button></div><div id="revs" style="margin:10px -6px 0"></div></div><div class="col" id="body"></div></main>
+<div id="tip"></div><dialog id="dlg"></dialog><input type="file" id="fLog" accept=".csv,.txt,.log,.tsv" hidden><input type="file" id="fImp" accept=".json" hidden>
+<script>/*CORE*/</script><script>/*SIM*/</script><script>/*APP*/</script></body></html>
