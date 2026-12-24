@@ -16,16 +16,16 @@
       "reaches": [
         "all modules on the diagnostic lines"
       ],
-      "note": "Needs an adapter sold for INPA or K+DCAN cables."
+      "note": "Needs a 20-pin adapter; the owner has one. Check its wiring with a meter first."
     }
   ],
   "engine_computer": {
-    "name": "Siemens MS41.1",
+    "name": "Siemens MS41",
     "protocol": "DS2",
     "serial": "9600 8E1",
     "address": "0x12",
     "module_file": "MS411DS1",
-    "module_file_fit": "likely; the file names the M52, not the S52",
+    "module_file_fit": "MS411DS1 is for MS41.1, the 1997 factory version. This car has a replacement computer, so run IDENT first to confirm the version.",
     "read_jobs": [
       "IDENT",
       "FS_LESEN",
