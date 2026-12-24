@@ -78,3 +78,10 @@ Cable: K-line mode (pins 7 and 8 bridged). The BimmerGeeks cable needs its Doubl
 ## F30 (2013, N20)
 
 Not set up. Needs an ENET cable and the newer module files (`G_`-style groups such as `G_ZGW`, `G_CAS`, `G_FRM`; vehicle order through `STATUS_VCM_GET_FA` on `G_ZGW`). EdiabasX has an ENET interface; the bridge has no F30 profile yet. Source: EdiabasLib DetectVehicleBmwBase.cs (read).
+
+Detail from the F30 research (2026-12-24, web research only, nothing tried on the car): vault `projects/f30-diagnosis-notes.md` and `data/diagnostics/f30.json`. Connection: one read-only D-CAN try with the BimmerGeeks cable is worth it but unproven; otherwise ENET (HSFZ on TCP 6801). EdiabasX's HSFZ part calls itself a placeholder, so this car likely needs EdiabasLib or a small client of our own.
+
+Program gaps for this car, not built yet:
+- The Codes tab only takes P/C/B/U codes; the F30 reports six-digit BMW codes such as 130E20.
+- The "too hot" limit is 108 °C for every car; the N20 runs hotter by design, so limits need to be per car.
+- Column matching for MHD-style logs picks the wrong ignition column, and there are no channels yet for boost, rail pressure, oil pressure, oil temperature, lambda or VANOS.
