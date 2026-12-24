@@ -16,4 +16,14 @@ A.throws(()=>go('Foo,RPM\n1,2\n2,3\n3,4'),/time/);
 // one bank rich, a gap, hot, crank dropout
 let q=['Time (s),RPM,ECT (C),STFT 1,STFT 2'];for(let i=0;i<600;i++){if(i>300&&i<340)continue;q.push(`${i/10},${i>=100&&i<105?0:2500},${i>500?110:90},${-14},${1}`);} const kq=kinds(go(q.join('\n')));console.log(kq);for(const k of ['rich','bank','gap','hot','rpmdrop'])A(kq[k],k);
 const f=c.fuelMap(bad);console.log(f.y,f.ye,f.cells.map(r=>r.map(x=>x.n?x.v.toFixed(0):'.').join(' ')).join('\n'));
+// ByteLogger's column layout (header copied from its sample logs; the rows here are made up)
+{ const hd='TIME [s],Engine Speed [RPM],Engine Temp [deg C],Oil Temp [deg C],Intake Air Temp [deg C],Coolant Outlet Temp [deg C],Battery Voltage [V],Vehicle Speed [kph],Throttle Angle [deg],Pedal Angle [deg],Ignition Advance [deg BTDC],Lambda Integrator (Bank 1),Lambda Integrator (Bank 2),Injection Time [ms],Mass Air Flow [kg/hr]';
+  const rows=[hd]; for(let i=0;i<1500;i++){ const t=(i*0.12).toFixed(2), idle=i<700, wot=i>1300; rows.push([t,idle?720+(i%5):wot?5000:2500,90,95,20,60,i>900&&i<1000?12.1:13.4,idle?0:60,idle?0:wot?78:12,idle?0:wot?80:14,idle?6:25,idle?1.13:wot?1.2:1.01,idle?1.12:wot?1.2:1.0,2.4,idle?14:wot?400:60].join(',')); }
+  const P=c.parseCSV(rows.join('\n')), M=c.autoMap(P.names), nm=k=>P.names[M[k]]; console.log(Object.fromEntries(Object.keys(M).map(k=>[k,nm(k)])));
+  A.equal(nm('ect'),'Engine Temp [deg C]'); A.equal(nm('tps'),'Throttle Angle [deg]'); A.equal(nm('bat'),'Battery Voltage [V]'); A.equal(nm('st2'),'Lambda Integrator (Bank 2)'); A.equal(nm('iat'),'Intake Air Temp [deg C]'); A.equal(nm('maf'),'Mass Air Flow [kg/hr]'); A.equal(nm('spd'),'Vehicle Speed [kph]');
+  const Lg=c.build(P,M); console.log(Lg.notes); A(Lg.tpsDeg); A(Math.abs(Lg.s.load[0]-14e6/(720*180))<0.01); A(Math.abs(Lg.s.tr1[0]-13)<0.01);
+  const k=kinds(Lg); console.log(k); A(k.lean>=1&&k.volt===1); A.equal(Object.keys(k).length,2,'wide-open 20% trim must not be flagged');
+  const w=c.windows(Lg); A(w.trimIdle.length>5&&w.trimDrive.length>3&&Math.max(...w.trimDrive)<2); A.equal(c.fuelMap(Lg).y,'load'); }
+// Engine speed and trims only: hunting is flagged, with the caveat about the pedal
+{ const r=['TIME [s],Engine Speed [RPM],Lambda Controller Integrator (Bank 1),Lambda Controller Integrator (Bank 2)']; for(let i=0;i<600;i++)r.push(`${(i*0.1).toFixed(1)},${720+(i>200&&i<400?200*Math.sin(i/4):0)},1.0,1.0`); const e=c.detect(go(r.join('\n'))); A(e.length&&e.every(x=>x.rule==='hunt')&&/pedal/.test(e[0].look)); }
 console.log('ALL PASS');

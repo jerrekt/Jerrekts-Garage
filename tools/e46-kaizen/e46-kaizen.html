@@ -42,11 +42,12 @@ const CH = [
   ['lt2','Long trim bank 2 (multiplicative)','%',[/(ltft|long|mult|adaptation).*(2|b\b)/i]],
   ['rpm','Engine speed','rpm',[/rpm|engine.?speed|drehzahl/i]],
   ['spd','Road speed','km/h',[/vehicle.?speed|road.?speed|^speed|km\/?h|mph/i]],
-  ['tps','Throttle','%',[/thrott|tps|pedal/i]],
+  ['tps','Throttle','% or deg',[/thrott|\btps\b|drossel/i,/pedal/i]],
   ['load','Load','mg/stroke',[/load|mg\/(stk|str|hub)/i]],
   ['maf','Air flow','kg/h',[/maf|air.?flow|air.?mass|kg\/h/i]],
-  ['iat','Intake air temp','°C',[/iat|intake.*temp|air.?temp/i]],
-  ['ect','Coolant temp','°C',[/ect|clt|coolant|engine.?temp|water/i]],
+  ['iat','Intake air temp','°C',[/\biat\b|intake.*temp|air.?temp/i]],
+  ['ect','Coolant temp','°C',[/engine.?temp|motor.?temp/i,/\bect\b|\bclt\b|coolant(?!.*(outlet|radiator))|water/i]],
+  ['bat','Battery voltage','V',[/batt/i]],
   ['ign','Ignition timing','deg',[/ignition|timing|advance|spark/i]],
 ];
 const chan = id => CH.find(c=>c[0]===id);
@@ -54,7 +55,7 @@ const chan = id => CH.find(c=>c[0]===id);
 // Starting points, not BMW limits. Every one can be edited on the page.
 const LIMITS = {
   warmC:75, trimPct:10, bankDiffPct:8, trimHoldS:2, idleRpmMax:1150, idleTpsMax:3, idleSwing:150,
-  knockDeg:3, hotC:108, coldAfterMin:12, mafMinAt:1500, gapS:2,
+  knockDeg:3, hotC:108, coldAfterMin:12, mafMinAt:1500, gapS:2, wotPct:75, wotDeg:60, lowV:12.8,
 };
 
 function parseCSV(text){
@@ -85,7 +86,7 @@ function parseCSV(text){
 
 function autoMap(names){
   const used=new Set(), map={};
-  for(const [id,,,pats] of CH){ const i=names.findIndex((n,k)=>!used.has(k)&&pats.some(p=>p.test(n))); if(i>=0){map[id]=i;used.add(i);} }
+  for(const [id,,,pats] of CH) for(const p of pats){ const i=names.findIndex((n,k)=>!used.has(k)&&p.test(n)); if(i>=0){map[id]=i;used.add(i);break;} }
   return map;
 }
 const med=a=>{const b=a.filter(x=>!isNaN(x)).sort((x,y)=>x-y);return b.length?b[b.length>>1]:NaN;};
@@ -108,9 +109,13 @@ function build(parsed,map){
   if(s.spd&&/mph/i.test(names[map.spd])){ s.spd=s.spd.map(v=>v*1.609344); notes.push('Road speed converted from mph.'); }
   for(const id of ['st1','st2','lt1','lt2']) if(s[id]){ const v=s[id].filter(x=>!isNaN(x)); if(v.length&&v.every(x=>x>0.4&&x<1.7)&&Math.abs(med(v)-1)<0.35){ s[id]=s[id].map(x=>(x-1)*100); notes.push(chan(id)[1]+' read as a factor (1.00 = no correction) and shown in %.'); } }
   if(s.knk){ const v=s.knk.filter(x=>!isNaN(x)); if(v.length&&Math.max(...v.slice(0,50000))<=0&&Math.min(...v.slice(0,50000))<0){ s.knk=s.knk.map(x=>-x); notes.push('Knock retard is negative in the file; shown as positive degrees pulled.'); } }
+  // ByteLogger logs throttle as an angle. Keep the degrees and use a degree cutoff for full throttle.
+  const tpsDeg=!!s.tps&&/deg|°|angle|winkel/i.test(names[map.tps]||'')&&!/%/.test(names[map.tps]||''); if(tpsDeg) notes.push('Throttle is an angle in degrees in this log.');
+  // Air per intake stroke, 6 cylinders: kg/h x 1e6 mg / (60 min x rpm x 3 strokes per rev).
+  if(!s.load&&s.maf){ s.load=s.maf.map((m,i)=>s.rpm[i]>300&&!isNaN(m)?m*1e6/(s.rpm[i]*180):NaN); notes.push('Load worked out from air flow and engine speed (6 cylinders).'); }
   const trim=(a,b)=>a||b?s.t.map((_,i)=>{const x=a?a[i]:0,y=b?b[i]:0;return isNaN(x)?NaN:x+(isNaN(y)?0:y);}):null;
   s.tr1=trim(s.st1,s.lt1); s.tr2=trim(s.st2,s.lt2); if(!s.tr1)delete s.tr1; if(!s.tr2)delete s.tr2;
-  return {s,notes,n:s.t.length,dur:s.t[s.t.length-1]};
+  return {s,notes,n:s.t.length,dur:s.t[s.t.length-1],tpsDeg};
 }
 
 // Join samples where test(i) is true into events, bridging short breaks.
@@ -125,12 +130,12 @@ function settledIdle(s,L){ let since=null; return s.t.map((t,i)=>{ const id=s.rp
 const RULES = {
   lean:['Running lean','fuel'], rich:['Running rich','fuel'], bank:['Banks disagree','fuel'], misfire:['Misfire counted','fire'],
   hunt:['Idle hunting','idle'], knock:['Knock retard','fire'], mafdrop:['Air flow signal dropped out','signal'],
-  hot:['Running hot','heat'], cold:['Never warmed up','heat'], gap:['Logger lost data','signal'], rpmdrop:['Engine speed reading dropped out','signal'],
+  volt:['Low system voltage','signal'], hot:['Running hot','heat'], cold:['Never warmed up','heat'], gap:['Logger lost data','signal'], rpmdrop:['Engine speed reading dropped out','signal'],
 };
 function detect(log,L=LIMITS){
   const {s}=log,t=s.t,ev=[]; const avg=(a,i,j)=>mean(a.slice(i,j+1).filter(x=>!isNaN(x)));
   const add=(rule,i,j,value,text,look)=>ev.push({rule,t0:t[i],t1:t[j],value,text,look,rpm:Math.round(avg(s.rpm,i,j)),ect:s.ect?Math.round(avg(s.ect,i,j)):null});
-  const running=i=>s.rpm[i]>400, warm=i=>running(i)&&(!s.ect||s.ect[i]>=L.warmC), wot=i=>s.tps&&s.tps[i]>75;
+  const running=i=>s.rpm[i]>400, warm=i=>running(i)&&(!s.ect||s.ect[i]>=L.warmC), wotAt=log.tpsDeg?L.wotDeg:L.wotPct, wot=i=>s.tps&&s.tps[i]>wotAt;
   const settled=settledIdle(s,L);
   for(const [k,b] of [['tr1',1],['tr2',2]]) if(s[k]){
     for(const [i,j] of runs(t,i=>warm(i)&&!wot(i)&&s[k][i]>=L.trimPct,L.trimHoldS)){ const v=avg(s[k],i,j), id=avg(s.rpm,i,j)<L.idleRpmMax;
@@ -146,7 +151,8 @@ function detect(log,L=LIMITS){
     add('knock',i,j,v,`${v.toFixed(1)}° of timing pulled`,'Do not add timing here. Check fuel octane, intake temperature and lean running first.'); }
   // Idle hunting: rolling 5 s windows at idle.
   { const flags=new Uint8Array(t.length); let a=0; for(let i=0;i<t.length;i++){ while(t[i]-t[a]>5)a++; if(t[i]-t[a]<4||!warm(i))continue; let ok=true,lo=1e9,hi=0; for(let k=a;k<=i;k++){ if(!settled[k]){ok=false;break;} lo=Math.min(lo,s.rpm[k]);hi=Math.max(hi,s.rpm[k]); } if(ok&&hi-lo>=L.idleSwing) for(let k=a;k<=i;k++)flags[k]=1; }
-    for(const [i,j] of runs(t,i=>flags[i],3,2)){ const w=s.rpm.slice(i,j+1).filter(x=>!isNaN(x)), v=pct(w,.98)-pct(w,.02); add('hunt',i,j,v,`Idle swings about ${Math.round(v)} rpm`,'Look for a vacuum leak, a dirty idle control valve, or an unstable airflow signal.'); } }
+    for(const [i,j] of runs(t,i=>flags[i],3,2)){ const w=s.rpm.slice(i,j+1).filter(x=>!isNaN(x)), v=pct(w,.98)-pct(w,.02); add('hunt',i,j,v,`Idle swings about ${Math.round(v)} rpm`,'Look for a vacuum leak, a dirty idle control valve, or an unstable airflow signal.'+(!s.tps&&!s.spd?' This log has no throttle or road speed, so a tap on the pedal looks the same. Log throttle to be sure.':'')); } }
+  if(s.bat) for(const [i,j] of runs(t,i=>running(i)&&s.bat[i]<L.lowV,5)){ const v=Math.min(...s.bat.slice(i,j+1).filter(x=>!isNaN(x))); add('volt',i,j,-v,`${v.toFixed(1)} V with the engine running`,'Low voltage weakens coils and injectors. Check the alternator, belt and battery terminals. Never flash the DME like this.'); }
   if(s.maf) for(const [i,j] of runs(t,i=>s.rpm[i]>=L.mafMinAt&&s.maf[i]<5&&!(s.tps&&s.tps[i]<=L.idleTpsMax),0)) add('mafdrop',i,j,0,'Air flow reads near zero with the engine pulling','Matches the pending P0102 on file. Wiggle the airflow meter plug and check its fuse before buying a sensor.');
   { for(let i=2;i<t.length-1;i++) if(s.rpm[i]<100&&s.rpm[i-1]>900){ let j=i; while(j<t.length-1&&s.rpm[j]<100)j++; if(t[j]-t[i]<1.5&&s.rpm[j]>700) add('rpmdrop',i,j,0,'Engine speed read zero for a moment while running','A speed reading that vanishes for under two seconds is usually a crank sensor or wiring fault.'); i=j; } }
   if(s.ect){ for(const [i,j] of runs(t,i=>s.ect[i]>=L.hotC,3)) {const v=Math.max(...s.ect.slice(i,j+1).filter(x=>!isNaN(x))); add('hot',i,j,v,`Coolant reached ${Math.round(v)} °C`,'Stop and let it cool. Check level, fan and thermostat before driving it again.');}
@@ -169,7 +175,7 @@ function windows(log,L=LIMITS,W=10){
     if(j<=i)break;
     if(ix.length>=5&&ix.length>=(j-i)*0.8&&t[j-1]-w0>=W*0.7){
       const g=(a)=>ix.map(k=>a[k]).filter(x=>!isNaN(x));
-      const tr=[s.tr1,s.tr2].filter(Boolean).map(a=>ix.filter(k=>!(s.tps&&s.tps[k]>75)).map(k=>a[k]).filter(x=>!isNaN(x))).filter(a=>a.length);
+      const wotAt=log.tpsDeg?L.wotDeg:L.wotPct, tr=[s.tr1,s.tr2].filter(Boolean).map(a=>ix.filter(k=>!(s.tps&&s.tps[k]>wotAt)).map(k=>a[k]).filter(x=>!isNaN(x))).filter(a=>a.length);
       const id=ix.every(k=>settled[k]), drive=ix.every(k=>s.rpm[k]>=L.idleRpmMax);
       // Idle and driving are separate processes, so windows that mix them are left out of the fuel charts.
       if(tr.length&&(id||drive)) out[id?'trimIdle':'trimDrive'].push(Math.max(...tr.map(a=>Math.abs(mean(a)))));
@@ -193,7 +199,7 @@ function fuelMap(log,L=LIMITS){
   const {s}=log, y=s.load?'load':s.maf?'maf':s.tps?'tps':null; if(!y||!(s.tr1||s.tr2)) return null;
   const xe=[500,1000,1500,2000,2500,3000,3500,4000,5000,6000,7000]; const ys=s[y].filter(v=>!isNaN(v)); const top=pct(ys,.995); const raw=top/7, mag=10**Math.floor(Math.log10(raw)), st=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw); if(!st) return null;
   const ye=Array.from({length:8},(_,i)=>+(i*st).toFixed(3)); const cells=ye.slice(1).map(()=>xe.slice(1).map(()=>({n:0,sum:0})));
-  for(let i=0;i<s.t.length;i++){ if(s.ect&&!(s.ect[i]>=L.warmC)) continue; if(s.tps&&s.tps[i]>75) continue; const v=[s.tr1,s.tr2].filter(Boolean).map(a=>a[i]).filter(z=>!isNaN(z)); if(!v.length||isNaN(s[y][i]))continue;
+  for(let i=0;i<s.t.length;i++){ if(s.ect&&!(s.ect[i]>=L.warmC)) continue; if(s.tps&&s.tps[i]>(log.tpsDeg?L.wotDeg:L.wotPct)) continue; const v=[s.tr1,s.tr2].filter(Boolean).map(a=>a[i]).filter(z=>!isNaN(z)); if(!v.length||isNaN(s[y][i]))continue;
     const cx=xe.findIndex((e,k)=>k<xe.length-1&&s.rpm[i]>=e&&s.rpm[i]<xe[k+1]), cy=Math.min(6,Math.floor(s[y][i]/st)); if(cx<0||cy<0)continue; const c=cells[cy][cx]; c.n++; c.sum+=mean(v); }
   return {y,xe,ye,cells:cells.map(r=>r.map(c=>({n:c.n,v:c.n?c.sum/c.n:null})))};
 }
@@ -232,7 +238,7 @@ const withLogs=()=>st.revs.filter(r=>r.logs.length);
 function summarise(log,name){ const N=900,s=log.s,step=log.dur/N||1,tr={t:[],rpm:[],tr1:[],tr2:[],knk:[]}; let i=0;
   for(let b=0;b<N&&i<log.n;b++){ const end=(b+1)*step,j0=i; while(i<log.n&&(s.t[i]<end||b===N-1))i++; if(i===j0)continue; tr.t.push(+s.t[j0].toFixed(1)); for(const k of ['rpm','tr1','tr2','knk']){ if(!s[k])continue; const a=s[k].slice(j0,i).filter(x=>!isNaN(x)); tr[k].push(a.length?+(k==='knk'?Math.max(...a):mean(a)).toFixed(k==='rpm'?0:1):null); } }
   const round=a=>a.map(x=>+x.toFixed(3)), w=windows(log,st.limits); for(const k in w)w[k]=round(w[k]);
-  return {name,added:today(),dur:+log.dur.toFixed(1),n:log.n,has:Object.keys(s).filter(k=>k!=='tr1'&&k!=='tr2'),notes:log.notes,windows:w,events:detect(log,st.limits).map(e=>({...e,value:+(+e.value).toFixed(2),t0:+e.t0.toFixed(1),t1:+e.t1.toFixed(1)})),fuel:fuelMap(log,st.limits),trace:tr}; }
+  return {name,added:today(),dur:+log.dur.toFixed(1),n:log.n,has:Object.keys(s).filter(k=>k!=='tr1'&&k!=='tr2'),notes:log.notes,windows:w,events:detect(log,st.limits).map(e=>({...e,value:+(+e.value).toFixed(2),t0:+e.t0.toFixed(1),t1:+e.t1.toFixed(1)})),fuel:fuelMap(log,st.limits),trace:tr,tpsDeg:log.tpsDeg}; }
 
 // ---- adding a log
 async function takeFile(f){ try{ const p=parseCSV(await f.text()); mapDialog(p,f.name); }catch(e){ alertBox('Could not read '+f.name,e.message); } }
@@ -274,7 +280,7 @@ function controlChart(k){ const [name,unit]=METRICS[k]; let pts=[],br=[]; withLo
   return h('div',{},h('h3',{},`${name}, ${unit}`),h('p',{class:'sm muted'},L?`Baseline average ${fmt(L.mean,2)}, limit ${fmt(L.ucl,2)}`:'Limits need at least 8 baseline windows'),svg); }
 
 const mix=(a,b,f)=>'rgb('+a.map((c,i)=>Math.round(c+(b[i]-c)*f)).join(',')+')';
-function mapTable(f){ const u={load:'mg/stroke',maf:'kg/h',tps:'% throttle'}[f.y]; const cols=f.xe.slice(1).map((_,c)=>c).filter(c=>f.cells.some(r=>r[c].n)); const rows=f.cells.map((r,i)=>[r,i]).filter(([r])=>r.some(c=>c.n)).reverse();
+function mapTable(f){ const u={load:'mg/stroke',maf:'kg/h',tps:'throttle'}[f.y]; const cols=f.xe.slice(1).map((_,c)=>c).filter(c=>f.cells.some(r=>r[c].n)); const rows=f.cells.map((r,i)=>[r,i]).filter(([r])=>r.some(c=>c.n)).reverse();
   return h('div',{class:'scroll'},h('table',{class:'map'},h('thead',{},h('tr',{},h('th',{},u+' \\ rpm'),cols.map(c=>h('th',{},`${f.xe[c]}+`)))),h('tbody',{},rows.map(([r,i])=>h('tr',{},h('th',{},`${f.ye[i]}+`),cols.map(c=>{const q=r[c]; if(q.n<20)return h('td',{class:'muted'},q.n?'·':''); const k=Math.min(1,Math.abs(q.v)/20); return h('td',{style:`background:${mix([56,56,56],q.v>0?[176,72,18]:[28,92,170],k)};color:#fff`,onpointermove:e=>tip(e,[`${q.v>0?'+':''}${fmt(q.v)}% fuel`,`${q.n} samples`]),onpointerleave:()=>tip()},(q.v>0?'+':'')+fmt(q.v,0)); }))))),h('p',{class:'sm muted',style:'margin-top:8px'},'Orange: DME is adding fuel (reads lean). Blue: pulling fuel (reads rich). A dot means under 20 samples.')); }
 
 // ---- page
@@ -290,8 +296,8 @@ function draw(){ $('#demo').hidden=!demo; $('#bDemo').hidden=demo; $('#revs').re
   else {
     if(prev){ const a=pool(prev),b=pool(r); out.push(h('div',{class:'card'},h('h2',{},`Did it work? Rev ${prev.n} against rev ${r.n}`),h('div',{class:'scroll'},h('table',{style:'margin-top:8px'},h('thead',{},h('tr',{},h('th',{},'Measure'),h('th',{class:'n'},'Rev '+prev.n),h('th',{class:'n'},'Rev '+r.n),h('th',{class:'n'},'10 s windows'),h('th',{},'Call'))),h('tbody',{},Object.entries(METRICS).map(([k,[n,u,why]])=>{ const c=compare(a[k],b[k]); return h('tr',{},h('td',{},n,h('div',{class:'muted sm'},why)),h('td',{class:'n'},fmt(c.a,2)+' '+(c.na?u:'')),h('td',{class:'n'},fmt(c.b,2)+' '+(c.nb?u:'')),h('td',{class:'n'},`${c.na} / ${c.nb}`),h('td',{class:c.call==='better'?'good':c.call==='worse'?'bad':'muted'},{better:'▼ ',worse:'▲ ',flat:'',short:''}[c.call]+c.text)); })))),h('p',{class:'sm muted',style:'margin-top:8px'},'Only fair if both logs are the same drive in similar weather. It shows a difference, not proof that the change caused it.'))); }
     const groups={}; log.events.forEach(e=>(groups[e.rule]=groups[e.rule]||[]).push(e));
-    const order=['hot','misfire','knock','rpmdrop','mafdrop','lean','rich','bank','hunt','cold','gap'];
-    const find=h('div',{class:'card'},h('h2',{},'What it found'),order.filter(k=>groups[k]).length?order.filter(k=>groups[k]).map(k=>{const g=groups[k],w=[...g].sort((a,b)=>Math.abs(b.value)-Math.abs(a.value))[0],u=g.filter((e,i)=>!i||clock(e.t0)!==clock(g[i-1].t0)); return h('div',{class:'find'},h('div',{class:'row'},h('b',{},RULES[k][0]),h('span',{class:'muted sm'},`${u.length} time${u.length===1?'':'s'}`)),h('div',{},`Worst: ${w.text}, at ${w.rpm} rpm`+(w.ect!=null?` and ${w.ect} °C`:'')),h('div',{class:'muted'},w.look),h('div',{},u.slice(0,8).map(e=>h('button',{class:'jump',title:'Show on the trace',onclick:()=>{focusT=focusT===e.t0?null:e.t0;draw();}},clock(e.t0))),u.length>8?h('span',{class:'muted sm'},` and ${u.length-8} more`):null)); }):h('p',{class:'muted',style:'margin-top:8px'},'Nothing crossed a limit.'),
+    const order=['hot','misfire','knock','rpmdrop','mafdrop','volt','lean','rich','bank','hunt','cold','gap'];
+    const find=h('div',{class:'card'},h('h2',{},'What it found'),order.filter(k=>groups[k]).length?order.filter(k=>groups[k]).map(k=>{const g=groups[k],w=[...g].sort((a,b)=>Math.abs(b.value)-Math.abs(a.value))[0],u=g.filter((e,i)=>!i||clock(e.t0)!==clock(g[i-1].t0)); return h('div',{class:'find'},h('div',{class:'row'},h('b',{},RULES[k][0]),h('span',{class:'muted sm'},`${u.length} time${u.length===1?'':'s'}`)),h('div',{},`Worst: ${w.text.replace(/^-/,'')}, at ${w.rpm} rpm`+(w.ect!=null?` and ${w.ect} °C`:'')),h('div',{class:'muted'},w.look),h('div',{},u.slice(0,8).map(e=>h('button',{class:'jump',title:'Show on the trace',onclick:()=>{focusT=focusT===e.t0?null:e.t0;draw();}},clock(e.t0))),u.length>8?h('span',{class:'muted sm'},` and ${u.length-8} more`):null)); }):h('p',{class:'muted',style:'margin-top:8px'},'Nothing crossed a limit.'),
       missing(log));
     const tcard=h('div',{class:'card'},h('div',{class:'row'},h('h2',{},'The log'),r.logs.length>1?h('select',{style:'width:auto','aria-label':'Which log',onchange:e=>{logIx=+e.target.value;focusT=null;draw();}},r.logs.map((l,i)=>h('option',{value:i,selected:i===logIx},l.name))):h('span',{class:'muted sm'},log.name),h('span',{class:'sp'}),log.trace.tr1.length&&log.trace.tr2.length?h('span',{},h('span',{class:'key'},h('i',{style:'background:var(--s1)'}),'Bank 1'),h('span',{class:'key'},h('i',{style:'background:var(--s2)'}),'Bank 2')):null,h('span',{class:'key'},h('i',{style:'background:var(--warn);opacity:.4;height:10px'}),'Flagged'),h('button',{class:'jump',onclick:()=>{open(h('h2',{},'Remove this log?'),h('p',{style:'margin:10px 0 16px'},log.name+' will be taken out of rev '+r.n+'. Your original file is not touched.'),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{r.logs.splice(logIx,1);logIx=0;close();save();draw();}},'Remove'),h('button',{onclick:close},'Cancel')));}},'Remove')),h('div',{style:'margin-top:8px'},traceChart(log)),log.notes.length?h('p',{class:'sm muted'},log.notes.join(' ')):null);
     out.push(tcard,h('div',{class:'two'},find,h('div',{class:'card'},h('h2',{},'Fuel correction by speed and load'),log.fuel?h('div',{style:'margin-top:10px'},mapTable(log.fuel)):h('p',{class:'muted',style:'margin-top:8px'},'Needs fuel trims plus load, air flow or throttle in the log.'))));
@@ -300,7 +306,7 @@ function draw(){ $('#demo').hidden=!demo; $('#bDemo').hidden=demo; $('#revs').re
   B.replaceChildren(...out); }
 function missing(log){ const need={ect:'coolant temp',st1:'fuel trims',knk:'knock retard',mis:'misfire counters',tps:'throttle'}; const m=Object.keys(need).filter(k=>!log.has.includes(k)&&!(k==='st1'&&(log.has.includes('st2')||log.has.includes('lt1')))); return m.length?h('div',{class:'find'},h('b',{},'Not checked'),h('div',{class:'muted'},`This log has no ${m.map(k=>need[k]).join(', ')}, so those faults can't be ruled out.`)):null; }
 
-function limDialog(){ const lab={warmC:'Counts as warm, °C',trimPct:'Fuel correction, %',bankDiffPct:'Bank difference, %',trimHoldS:'Fuel fault must last, s',idleRpmMax:'Idle is below, rpm',idleTpsMax:'Closed throttle is below, %',idleSwing:'Idle swing, rpm',knockDeg:'Knock retard, deg',hotC:'Too hot, °C',coldAfterMin:'Should be warm after, min',mafMinAt:'Check air flow above, rpm',gapS:'Missing data, s'}, f={}; for(const k in lab)f[k]=h('input',{type:'number',step:'any',value:st.limits[k]});
+function limDialog(){ const lab={warmC:'Counts as warm, °C',trimPct:'Fuel correction, %',bankDiffPct:'Bank difference, %',trimHoldS:'Fuel fault must last, s',idleRpmMax:'Idle is below, rpm',idleTpsMax:'Closed throttle is below, % or deg',idleSwing:'Idle swing, rpm',knockDeg:'Knock retard, deg',hotC:'Too hot, °C',coldAfterMin:'Should be warm after, min',mafMinAt:'Check air flow above, rpm',gapS:'Missing data, s',wotPct:'Full throttle is above, %',wotDeg:'Full throttle is above, deg (angle logs)',lowV:'Low voltage, V'}, f={}; for(const k in lab)f[k]=h('input',{type:'number',step:'any',value:st.limits[k]});
   open(h('h2',{},'Limits'),h('p',{class:'muted',style:'margin-top:4px'},'These are starting points, not BMW specs. Changes apply to logs you add from now on.'),h('div',{class:'form g2'},Object.keys(lab).map(k=>h('label',{},lab[k],f[k]))),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{for(const k in f){const x=parseFloat(f[k].value);if(x>0)st.limits[k]=x;}close();save();}},'Save'),h('button',{onclick:()=>{for(const k in f)f[k].value=LIMITS[k];}},'Reset'),h('button',{onclick:close},'Cancel'))); }
 function exportAll(){ const b=new Blob([JSON.stringify({...st,simulated:demo,exported:new Date().toISOString()})],{type:'application/json'}),a=h('a',{href:URL.createObjectURL(b),download:`e46-kaizen-${demo?'SIMULATED-':''}${today()}.json`}); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
 async function importFile(f){ let d; try{d=JSON.parse(await f.text());}catch(e){return alertBox('Could not import','That file is not a Kaizen export.');} if(!valid(d))return alertBox('Could not import','That file is not a Kaizen export.'); if(d.simulated)return alertBox('Not imported','That export is simulated data, so it was kept out of your car\'s history.');
