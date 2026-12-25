@@ -2,7 +2,34 @@
 
 Web research from 2026-12-24. Nothing here has been bought, fitted or measured on the car.
 
-## Update: the car already has the radio, amp and Epicenter. Only a sub is needed
+## Final pick: sub for the 2,500 W amp
+Facts now on file: the amp is 2,500 W RMS at 1 ohm (brand and model not given), the alternator label says 180 A, the rear seats do not fold, and there is a home-made ski hatch for the bass.
+
+**Pick: two Sundown SA-12 v.2 D4, about $860.** Each sub's two 4 ohm coils go in parallel (2 ohm), then the two subs go in parallel: 1 ohm. They are rated 1,250 W each, 2,500 W together, which is the amp's full output. Confidence: medium. The match is right on paper; the amp's real output and the trunk fit are not measured.
+
+| | A. Two SA-12 v.2 D4 (pick) | B. One Sundown X-12 v.3 D2 | C. One Sundown U-12 v.2 D2 | D. One SA-12 v.2 D2 |
+|---|---|---|---|---|
+| Price | about $860 | $740 | $580 | $430 |
+| Rated | 2,500 W total | 2,500 W (title says 2,000) | 2,000 W (title says 1,750) | 1,250 W |
+| Amp gain | full | full | set down to 2,000 W | set down to half |
+| Box | sealed, 1.0 cu ft each; fits the $270 E90 dual box | 9.67 in deep, Sundown does not recommend sealed: custom ported box | 8.43 in deep, sealed 1 cu ft: custom box | fits the $270 E90 single box |
+| Pros | uses the whole amp; most cone area; ready-made box | one sub, less trunk | cheaper, sealed | cheapest; easy to add a second later |
+| Cons | most trunk space and weight | custom box, cost not priced | custom box; shown as not available | wastes half the amp; easy to overpower |
+
+- A against D at full power is about 4 to 5 dB louder (calculated from power and rated sensitivity, not measured).
+- **What the alternator does with 2,500 W** (estimates, see the table below): at full output the amp averages about 121 A on bass-heavy music. Spare current is about 140 A driving cool, 86 A driving hot (about 1,800 W) and 51 A at a hot idle (about 1,050 W). So full power holds while moving, and at a red light the battery covers the gap and voltage dips. Two subs help here too: the same watts are about 3 dB louder through two than through one.
+- **Because of that:** a healthy battery matters more than a bigger sub. Watch voltage at the amp; if it drops under about 12.5 V at lights, turn it down there. A battery upgrade or a high-output alternator is the next step only if that happens a lot.
+- **Wiring for this amp:** peak draw by formula is about 242 A, and 1/0 copper is rated about 242 A, so 1/0 real copper for power and ground is the minimum. Fuse size comes from the amp's manual. Check what is installed now.
+- **Ski hatch:** it helps with any box. Best is the box tight against the seat back with the subs or the hatch area sealed off from the rest of the trunk, so the bass goes into the cabin and not into trunk rattles. Rear-facing with the hatch open still works.
+- **Epicenter:** with this much amp, keep its PFM (subsonic) filter on and set the amp gain with the Epicenter effect at the level it will be used.
+- Depth check: SA-12 is 7.50 in deep, the E90 box allows 7.75 in (measured with a 6 in magnet) and has 0.93 cu ft per sub against the 1.0 Sundown asks for. Get the box maker to confirm the SA-12 before paying.
+
+Specs and prices (seen 2026-12-24): [SA-12 v.2](https://sundownaudio.com/products/sundown-audio-sa-series-v-2-12-1000w-car-audio-subwoofer-sub), [X-12 v.3](https://sundownaudio.com/products/sundown-audio-x-series-12-2000w-x-12-car-audio-subwoofer-sub-x12), [U-12 v.2](https://sundownaudio.com/products/sundown-audio-u-series-v2-12-1750w-car-audio-subwoofer-sub-u10-v-2), [E90 box](https://zenclosures.com/2006-2012-bmw-3-series-sedan-e90-or-coupe-e92-subwoofer-enclosure/).
+
+Everything below this section is earlier work. The alternator table, box and ground notes still apply; the amp choices and the smaller sub picks do not.
+
+
+## Earlier update: the car already has the radio, amp and Epicenter. Only a sub is needed
 A sub "at 1 ohm" means either one sub with two 2 ohm coils wired in parallel, or two subs with two 4 ohm coils each, all in parallel. A dual 4 ohm sub by itself can only make 2 or 8 ohm.
 
 **Pick: one Sundown SA-12 v.2 D2, $430.** It is rated 1,250 W, which covers most amps that run at 1 ohm and everything the alternator can feed. If the amp makes 600 W or less at 1 ohm, the Rockford P3D2-12 at $260 is enough. Confidence: medium until the amp's 1 ohm power is known.
