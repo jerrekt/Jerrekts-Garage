@@ -5,6 +5,18 @@
   "model": "330Ci convertible, manual swapped",
   "updated": "2026-12-24",
   "tested_on_car": false,
+  "confirmed_by_owner": [
+    "Manual swapped from automatic by a previous owner; the coding part may not be finished",
+    "Will be a drift car",
+    "Interior stays full; only engine-bay parts come out"
+  ],
+  "next_step": "Look and photograph, then identify the engine computer, read ECU_CONFIG and save everything. Clear nothing that day. Then a meter on the four O2 plugs.",
+  "docs": [
+    "docs/diagnostics/e46.md",
+    "docs/diagnostics/README.md",
+    "docs/diagnostics/cables-and-laptop.md",
+    "docs/diagnostics/kaizen-program.md"
+  ],
   "ports": [
     {
       "name": "Dash 16-pin OBD-II, K-line",
@@ -12,7 +24,7 @@
         "engine computer on pin 7",
         "all other modules on pin 8"
       ],
-      "note": "Pins 7 and 8 must be joined: BimmerGeeks cable with its button in, or a cable whose switch joins them."
+      "note": "Pins 7 and 8 must be joined: BimmerGeeks cable with its button in (no extra adapter with the button type), or a cable whose switch joins them."
     }
   ],
   "engine_computer": {
@@ -52,7 +64,11 @@
       "ADAPT_*_LOESCHEN",
       "ADAPT_LOESCHEN",
       "STEUERN_*",
-      "START_*"
+      "START_*",
+      "*LOESCHEN*",
+      "*AUFTRAG*",
+      "*SCHREIBEN*",
+      "*CODIEREN*"
     ],
     "gearbox_check": {
       "job": "ECU_CONFIG",
@@ -119,6 +135,12 @@
       "name": "Steering angle",
       "address": "0x57",
       "group_file": "D_0057"
+    },
+    {
+      "name": "Automatic gearbox",
+      "address": "0x32",
+      "group_file": "D_0032",
+      "note": "Car is manual swapped. No answer is expected; whether the module is still fitted is not known."
     }
   ],
   "do_not_code": [
