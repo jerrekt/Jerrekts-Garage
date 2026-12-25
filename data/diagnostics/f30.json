@@ -1,0 +1,322 @@
+{
+  "_note": "Web research 2026-12-24, not tested on a car. Partial code list. Meanings are paraphrased; check_first lines are suggestions. No VINs here.",
+  "car": "f30",
+  "year": 2013,
+  "model": "328i M Sport",
+  "updated": "2026-12-24",
+  "tested_on_car": false,
+  "ports": [
+    {
+      "name": "Dash 16-pin OBD-II, Ethernet pins",
+      "reaches": [
+        "all modules through the gateway"
+      ],
+      "note": "Needs an ENET cable. The usual route for this car."
+    },
+    {
+      "name": "Dash 16-pin OBD-II, D-CAN pins 6 and 14",
+      "reaches": [
+        "unknown on this car"
+      ],
+      "note": "One owner's 2017 440i answered on every module over D-CAN with ISTA. Interface not named. Worth a free try with a K+DCAN cable."
+    }
+  ],
+  "engine_computer": {
+    "name": "Bosch MEVD17.2.x",
+    "protocol": "UDS over HSFZ",
+    "tcp_port": 6801,
+    "discovery_udp_port": 6811,
+    "tester_address": "0xF4",
+    "address": "0x12",
+    "gateway_address": "0x10",
+    "module_file": "mevd1724",
+    "module_file_fit": "likely; read the identity from the car first",
+    "read_requests": {
+      "fault_list": "19 02 0C",
+      "freeze_frame": "19 04",
+      "extended_data": "19 06",
+      "severity": "19 09",
+      "permanent_faults": "19 15",
+      "live_value": "22"
+    },
+    "never_run": [
+      "0x11 reset",
+      "0x14 clear faults",
+      "0x27 security access",
+      "0x2E write",
+      "0x2F actuators",
+      "0x31 routines",
+      "0x34 to 0x37 flash transfer"
+    ]
+  },
+  "kaizen_settings": {
+    "cylinders": 4,
+    "coolant_target_c": {
+      "economy": 109,
+      "normal": 106,
+      "high": 95,
+      "high_with_heated_thermostat": 80
+    },
+    "coolant_power_reduction_c": 117,
+    "oil_temp_power_reduction_c": 143,
+    "oil_pressure_bar": {
+      "min": 1.5,
+      "max": 4.5,
+      "emergency_max": 5.5
+    }
+  },
+  "codes": [
+    {
+      "hex": "130E20",
+      "meaning": "Intake cam timing does not line up with the crank",
+      "check_first": "Do not clear it. Check the chain timing, chain work first",
+      "system": "engine"
+    },
+    {
+      "hex": "130F20",
+      "meaning": "Exhaust cam timing does not line up with the crank",
+      "check_first": "Do not clear it. Check the chain timing, chain work first",
+      "system": "engine"
+    },
+    {
+      "hex": "164040",
+      "meaning": "Intake cam fitted wrong",
+      "check_first": "Recheck the timing from the chain job",
+      "system": "engine"
+    },
+    {
+      "hex": "164041",
+      "meaning": "Exhaust cam fitted wrong",
+      "check_first": "Recheck the timing from the chain job",
+      "system": "engine"
+    },
+    {
+      "hex": "160020",
+      "meaning": "Crank sensor signal does not make sense",
+      "check_first": "Sensor plug and wiring",
+      "system": "engine"
+    },
+    {
+      "hex": "130104",
+      "meaning": "Intake VANOS: cam sticking",
+      "check_first": "DME software level first (see below), then oil and solenoid",
+      "system": "engine"
+    },
+    {
+      "hex": "130304",
+      "meaning": "Exhaust VANOS: cam sticking",
+      "check_first": "DME software level first (see below), then oil and solenoid",
+      "system": "engine"
+    },
+    {
+      "hex": "130108",
+      "meaning": "Intake VANOS: target position not reached",
+      "check_first": "DME software level first (see below), then oil and solenoid",
+      "system": "engine"
+    },
+    {
+      "hex": "130308",
+      "meaning": "Exhaust VANOS: target position not reached",
+      "check_first": "DME software level first (see below), then oil and solenoid",
+      "system": "engine"
+    },
+    {
+      "hex": "130004",
+      "meaning": "Intake VANOS solenoid: open circuit",
+      "check_first": "Plug and wiring",
+      "system": "engine"
+    },
+    {
+      "hex": "130204",
+      "meaning": "Exhaust VANOS solenoid: open circuit",
+      "check_first": "Plug and wiring",
+      "system": "engine"
+    },
+    {
+      "hex": "1C2002",
+      "meaning": "Oil pump: pressure too low",
+      "check_first": "Engine off. Oil level, then a gauge test",
+      "system": "engine"
+    },
+    {
+      "hex": "1C0102",
+      "meaning": "Oil pressure control: pressure too low",
+      "check_first": "Engine off. Oil level, then a gauge test",
+      "system": "engine"
+    },
+    {
+      "hex": "1C0301",
+      "meaning": "Oil pressure control valve stuck at minimum pressure",
+      "check_first": "Engine off. Oil level, then a gauge test",
+      "system": "engine"
+    },
+    {
+      "hex": "1C3108",
+      "meaning": "Oil pressure sensor signal stuck",
+      "check_first": "Sensor and plug",
+      "system": "engine"
+    },
+    {
+      "hex": "120308",
+      "meaning": "Boost too low",
+      "check_first": "Charge pipe and clamps, then a leak test",
+      "system": "intake"
+    },
+    {
+      "hex": "120408",
+      "meaning": "Boost control shut off because of another fault",
+      "check_first": "Fix the other code",
+      "system": "intake"
+    },
+    {
+      "hex": "123004",
+      "meaning": "Wastegate control: open circuit",
+      "check_first": "Plug and wiring",
+      "system": "intake"
+    },
+    {
+      "hex": "11A002",
+      "meaning": "High-pressure fuel: pressure too low",
+      "check_first": "Low-pressure side first, then the high-pressure pump",
+      "system": "fuel"
+    },
+    {
+      "hex": "110001",
+      "meaning": "Injection cut to protect the cat, fuel pressure too low",
+      "check_first": "Low-pressure side first, then the high-pressure pump",
+      "system": "fuel"
+    },
+    {
+      "hex": "112101",
+      "meaning": "Injector 1: open circuit",
+      "check_first": "Plug and wiring",
+      "system": "fuel"
+    },
+    {
+      "hex": "112201",
+      "meaning": "Injector 2: open circuit",
+      "check_first": "Plug and wiring",
+      "system": "fuel"
+    },
+    {
+      "hex": "112301",
+      "meaning": "Injector 3: open circuit",
+      "check_first": "Plug and wiring",
+      "system": "fuel"
+    },
+    {
+      "hex": "112401",
+      "meaning": "Injector 4: open circuit",
+      "check_first": "Plug and wiring",
+      "system": "fuel"
+    },
+    {
+      "hex": "118001",
+      "meaning": "Mixture too lean",
+      "check_first": "Smoke test for air leaks",
+      "system": "mixture"
+    },
+    {
+      "hex": "135608",
+      "meaning": "Valvetronic: no movement seen",
+      "check_first": "Motor plug and power",
+      "system": "engine"
+    },
+    {
+      "hex": "133E10",
+      "meaning": "Valvetronic switched off after repeated faults",
+      "check_first": "Other Valvetronic codes first",
+      "system": "engine"
+    },
+    {
+      "hex": "20A804",
+      "meaning": "Coolant pump stopped, blocked",
+      "check_first": "Do not drive it hot. Pump and connector",
+      "system": "cooling"
+    },
+    {
+      "hex": "CD9010",
+      "meaning": "No message from the coolant pump",
+      "check_first": "Pump connector (recall 24V-608)",
+      "system": "cooling"
+    },
+    {
+      "hex": "1D2008",
+      "meaning": "Thermostat stuck open",
+      "check_first": "Thermostat",
+      "system": "cooling"
+    },
+    {
+      "hex": "1D2404",
+      "meaning": "Thermostat control: open circuit",
+      "check_first": "Plug and wiring",
+      "system": "cooling"
+    },
+    {
+      "hex": "190201",
+      "meaning": "Fuel vapor leak over 1.0 mm",
+      "check_first": "Gas cap, then smoke test",
+      "system": "evap"
+    },
+    {
+      "hex": "190302",
+      "meaning": "Fuel vapor leak over 0.5 mm",
+      "check_first": "Gas cap, then smoke test",
+      "system": "evap"
+    },
+    {
+      "hex": "140010",
+      "meaning": "Misfire on several cylinders",
+      "check_first": "Fuel pressure and air leaks, then coils and plugs",
+      "system": "ignition"
+    },
+    {
+      "hex": "140110",
+      "meaning": "Misfire, cylinder 1",
+      "check_first": "Swap coil and plug, see if it moves",
+      "system": "ignition"
+    },
+    {
+      "hex": "140210",
+      "meaning": "Misfire, cylinder 2",
+      "check_first": "Swap coil and plug, see if it moves",
+      "system": "ignition"
+    },
+    {
+      "hex": "140310",
+      "meaning": "Misfire, cylinder 3",
+      "check_first": "Swap coil and plug, see if it moves",
+      "system": "ignition"
+    },
+    {
+      "hex": "140410",
+      "meaning": "Misfire, cylinder 4",
+      "check_first": "Swap coil and plug, see if it moves",
+      "system": "ignition"
+    }
+  ],
+  "recalls_to_check_by_vin": [
+    {
+      "nhtsa": "24V-608",
+      "about": "Coolant pump connector: PCV droplets can short the plug, rarely a thermal event",
+      "covers": "2012-2018 F30 with N20/N26",
+      "fix": "Inspect, repair if needed, fit a splash cap",
+      "source": "https://static.nhtsa.gov/odi/rcl/2024/RCRIT-24V608-7075.pdf"
+    },
+    {
+      "nhtsa": "14V-627",
+      "about": "Brake vacuum pump can lose lubrication and fail, reducing brake assist",
+      "covers": "2012-2014 320i and 328i sedan (8,988 vehicles in total)",
+      "fix": "Locking ring in the camshaft",
+      "source": "https://www.carcomplaints.com/BMW/328/2013/recalls/loss-of-brake-assist-vacuum-pump-lubrication-14v627000.shtml"
+    }
+  ],
+  "sources": [
+    "https://github.com/emdzej/ediabasx-docs-sgbd/blob/main/docs/sgbd/mevd1724.md",
+    "https://raw.githubusercontent.com/uholeschak/ediabaslib/master/EdiabasLib/EdiabasLib/EdInterfaceEnet.cs",
+    "https://raw.githubusercontent.com/secdev/scapy/master/scapy/contrib/automotive/bmw/hsfz.py",
+    "https://f30.bimmerpost.com/forums/showthread.php?p=30748289",
+    "https://static.nhtsa.gov/odi/tsbs/2014/MC-10147706-9999.pdf",
+    "https://bmwtechinfo.bmwgroup.com/tech_training_manual/ST1111%20N20%20Engine.pdf"
+  ]
+}
