@@ -1,7 +1,7 @@
 // The two engines the bridge can run jobs on.
 //  real: EdiabasX (open-source engine, npm) running BMW's module files from a folder on this laptop.
 //  sim:  made-up modules and faults, for trying the page without a car. Always labelled SIMULATED.
-const fs=require('fs'), path=require('path');
+const fs=require('fs'), path=require('path'), CAR=require('../src/car.js');
 
 // Results cross to the page as JSON: bytes become hex text.
 const plain=sets=>(sets||[]).map(set=>set.map(r=>({name:r.name,type:r.type,value:r.value instanceof Uint8Array||Buffer.isBuffer(r.value)?Buffer.from(r.value).toString('hex').toUpperCase():typeof r.value==='bigint'?Number(r.value):r.value,unit:r.unit||''})));
@@ -46,9 +46,9 @@ async function realEngine(cfg){
   return {
     name:'EdiabasX', simulated:false,
     describe:()=>({ecuPath:cfg.ecuPath,ecuPathFound:fs.existsSync(cfg.ecuPath),fileCount:list().length,port:(cfg.options&&cfg.options.port)||'',interface:cfg.interface}),
-    files:async()=>list(),
+    files:async()=>{ loaded=null; return list(); },   // the page lists files when it connects: identify modules afresh
     jobs:ecu=>guarded(async()=>{ await load(ecu); return jobList(); }),
-    run:(ecu,job)=>guarded(async()=>{ await load(ecu);
+    run:(ecu,job)=>guarded(async()=>{ if(CAR.jobClass(job)!=='read') throw err('blocked','Not a read job.'); await load(ecu);
       // The engine has no "no such job" error: an unknown name would run from the start of the file. Check first.
       if(!jobList().some(j=>String(j.name).toUpperCase()===job)) throw err('nojob',`This module's file has no job named ${job}.`);
       return plain(await ed.executeJob(job)); }),

@@ -56,7 +56,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 // ---- the one request -------------------------------------------------------------------------
 
-const isAddress=a=>Number.isInteger(a)&&a>=0&&a<=0xFF&&a!==TESTER;
+// DF and EF are "everyone at once" addresses. The probe asks one module at a time, so they are refused.
+const isAddress=a=>Number.isInteger(a)&&a>=0&&a<=0xFF&&a!==TESTER&&a!==0xDF&&a!==0xEF;
 
 // The only request this program can build: 82 addr F1 1A 80 (bmwfast adds the checksum).
 function buildRequest(addr){
@@ -98,6 +99,7 @@ function asciiRuns(bytes,min=4){
 function classifyReply(telegram,addr){
   const tel=Array.from(telegram); let len=tel[0]&0x3F, at=3; if(len===0){ len=tel[3]; at=4; }
   const data=tel.slice(at,at+len), from=tel[2], notes=[];
+  if(tel[2]===TESTER&&tel[1]===addr) return {verdict:'garbled',talks:false,data,ascii:[],notes:['This is the request itself coming back from the cable, not an answer from the car.']};
   if(from!==addr) notes.push('The answer came from address '+hex2(from)+', not '+hex2(addr)+' that was asked.');
   if(tel[1]!==TESTER) notes.push('The answer was addressed to '+hex2(tel[1])+', not to this tool (F1).');
   if(data[0]===SERVICE+0x40){ // 5A = "here is the identification"
@@ -274,6 +276,7 @@ async function openSerial(portName,say){
   const wake=()=>{ if(waiting){ const w=waiting; waiting=null; clearTimeout(w.timer); w.go(); } };
   port.on('data',d=>{ buffer.push(...d); wake(); });
   port.on('error',e=>{ broken=e; wake(); });
+  port.on('close',e=>{ if(!broken) broken=e||new Error('The port closed (cable unplugged?)'); wake(); });
   // Both lines in ONE call: serialport puts every line it is not told about back to its default.
   try{ await new Promise((ok,no)=>port.set({dtr:true,rts:false},e=>e?no(e):ok())); }
   catch(e){ if(say) say('Warning: could not set the DTR/RTS lines ('+e.message+'). Carrying on.'); }

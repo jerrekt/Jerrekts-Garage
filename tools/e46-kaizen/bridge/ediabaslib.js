@@ -76,7 +76,7 @@ function parseOutput(text){
   let set=null, last=null, m;
   for(const line of String(text||'').replace(/^\uFEFF/,'').split(/\r?\n/)){
     if(out.failed){ if(line.trim()) out.failed.text+='\n'+line; continue; }   // exception text and stack trace run to the end
-    if((m=/^DATASET: (\d+)$/.exec(line))){ set=[]; last=null; out.sets.push(set); continue; }
+    if((m=/^DATASET: (\d+)$/.exec(line))&&+m[1]===out.sets.length){ set=[]; last=null; out.sets.push(set); continue; }   // the number must be the next one, so a text line that looks like a header is not taken for one
     if(set){
       if((m=/^([A-Za-z_][A-Za-z0-9_]*): ?(.*)$/.exec(line))){ last={name:m[1],...parseValue(m[2]),unit:''}; set.push(last); }
       else if(line!==''&&last&&last.type==='string') last.value+='\n'+line;      // a text value that itself had a line break
@@ -117,10 +117,10 @@ function ediabasLibEngine(cfg){
   const lib=cfg.ediabasLib||{}, exe=lib.exe||'', spawn=cfg.spawn||childProcess.spawn;
   const port=()=>(cfg.options&&cfg.options.port)||'';
   // A whole run of the tool (start .NET, open the port, identify the module, run the job) gets this long.
-  const timeoutMs=lib.timeoutMs||cfg.timeoutMs||20000;
+  const timeoutMs=lib.timeoutMs||Math.max(cfg.timeoutMs||0,20000);   // each run starts the tool, opens the port and identifies the module
   // How long a group file's identified variant is reused. Kept short on purpose: if the cable is moved
   // to another car while the bridge stays open, the old car's variant must not be used for long.
-  const cacheMs=lib.variantCacheMs===undefined?10*60*1000:lib.variantCacheMs;
+  const cacheMs=lib.variantCacheMs===undefined?60*1000:lib.variantCacheMs;   // short, so moving the cable to another car is picked up
   const variants=new Map();   // 'D_MOTOR' -> {file:'msd80.prg', at:ms}
   let running=null, chain=Promise.resolve();
   const serial=fn=>{ const p=chain.then(fn,fn); chain=p.catch(()=>{}); return p; };   // one tool run at a time: one cable
@@ -134,16 +134,17 @@ function ediabasLibEngine(cfg){
     return new Promise((ok,no)=>{
       const dir=fs.mkdtempSync(path.join(os.tmpdir(),'kaizen-ediabas-')), outFile=path.join(dir,'out.txt');
       const args=['--ifh=STD:OBD','-p',port(),'-s',path.join(cfg.ecuPath,file),'-o',outFile,'-j',jobString];
-      let child, timer=null, done=false, consoleText='';
+      let child, timer=null, done=false, stopped=false, consoleText='';
       const finish=(fn,v)=>{ if(done) return; done=true; clearTimeout(timer); if(running===child) running=null; let text=''; try{ text=decode(fs.readFileSync(outFile)); }catch(e){} try{ fs.rmSync(dir,{recursive:true,force:true}); }catch(e){} fn(typeof v==='function'?v(text):v); };
       const noExe=e=>err('setup',`EdiabasTest.exe could not be started (${e&&e.code||e&&e.message||'unknown reason'}). Check "ediabasLib": {"exe": ...} in bridge/config.json and that the .NET Framework 4.8.1 runtime is installed. See bridge/EDIABASLIB.md.`);
       try{ child=spawn(exe,args,{shell:false,windowsHide:true,stdio:['ignore','pipe','pipe']}); }catch(e){ return finish(no,noExe(e)); }
       running=child;
       const keep=d=>{ if(consoleText.length<4000) consoleText+=d.toString('latin1'); };   // only used to explain a failure
       if(child.stdout) child.stdout.on('data',keep); if(child.stderr) child.stderr.on('data',keep);
-      timer=setTimeout(()=>{ try{ child.kill(); }catch(e){} finish(no,err('timeout',`EdiabasTest did not finish within ${Math.round(timeoutMs/100)/10} s and was stopped. No answer from this module, or the cable is not responding.`,{killed:true})); },timeoutMs);
-      child.on('error',e=>finish(no,noExe(e)));
-      child.on('close',code=>finish(ok,text=>({code,consoleText,...parseOutput(text)})));
+      // Wait for the stopped tool to really exit (it holds the cable port), but no longer than 3 s.
+      timer=setTimeout(()=>{ stopped=true; try{ child.kill(); }catch(e){} const end=()=>finish(no,err('timeout',`EdiabasTest did not finish within ${Math.round(timeoutMs/100)/10} s and was stopped. No answer from this module, or the cable is not responding.`,{killed:true})); child.once('close',end); setTimeout(end,3000).unref(); },timeoutMs);
+      child.on('error',e=>stopped||finish(no,noExe(e)));
+      child.on('close',code=>stopped||finish(ok,text=>({code,consoleText,...parseOutput(text)})));
     });
   }
 
@@ -169,7 +170,7 @@ function ediabasLibEngine(cfg){
   return {
     name:'EdiabasLib (EdiabasTest.exe)', simulated:false,
     describe:()=>({ecuPath:cfg.ecuPath,ecuPathFound:fs.existsSync(cfg.ecuPath),fileCount:list().length,port:port(),interface:'STD:OBD',exe,exeFound:!!exe&&fs.existsSync(exe)}),
-    files:async()=>list(),
+    files:async()=>{ variants.clear(); return list(); },   // the page lists files when it connects: start fresh
     // _JOBS gives one set per job, each holding JOBNAME (EN:5927-5951). "ALL" is EdiabasLib's own
     // extension that also lists jobs living in a shared base file (EN:5933-5938), which can be run
     // like any other. Comments would need one more internal job per job name, so they are left empty.

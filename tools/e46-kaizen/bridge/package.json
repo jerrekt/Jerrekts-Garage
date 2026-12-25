@@ -8,6 +8,7 @@
     "@emdzej/ediabasx-ediabas": "0.8.0",
     "@emdzej/ediabasx-interfaces": "0.8.0",
     "@emdzej/ediabasx-interface-serial": "0.8.0",
+    "serialport": "12.0.0",
     "@emdzej/bimmerz-logger": "^0.1.2"
   }
 }

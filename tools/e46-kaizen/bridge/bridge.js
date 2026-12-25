@@ -21,6 +21,7 @@ function readConfig(argv){
   if(fs.existsSync(p)){ try{ file=JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'')); }catch(e){ throw new Error(`${p} is not valid JSON: ${e.message}. In a Windows path write / or \\\\ , not a single \\ .`); } }
   const cfg={sim,engine:String(arg('--engine')||file.engine||'ediabasx').toLowerCase(),ediabasLib:file.ediabasLib||{},open:argv.includes('--open'),port:+(arg('--port')||file.port||6810),ecuPath:arg('--ecu-path')||file.ecuPath||'C:\\EDIABAS\\Ecu',interface:file.interface||'kdcan',options:{...(file.options||{})},timeoutMs:file.timeoutMs||10000,configFound:fs.existsSync(p)};
   if(arg('--serial-port')) cfg.options.port=arg('--serial-port');
+  if(!['ediabasx','ediabaslib'].includes(cfg.engine)) throw new Error('"engine" must be "ediabasx" or "ediabaslib".');
   if(!Number.isInteger(cfg.port)||cfg.port<1024||cfg.port>65535) throw new Error('Port must be a number from 1024 to 65535.');
   return cfg;
 }

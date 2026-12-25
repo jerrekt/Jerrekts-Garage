@@ -186,7 +186,7 @@ const leftovers=()=>fs.readdirSync(os.tmpdir()).filter(f=>f.startsWith('kaizen-e
     ({f,e}=make(()=>({out:IDENT()}))); await e.run('MSD80','IDENT'); await e.run('MSD80','IDENT'); assert.deepStrictEqual(f.calls.map(c=>fileOf(c.args)),['MSD80.prg','MSD80.prg']);   // asked for the variant directly
   }
   { // a hung tool is stopped after timeoutMs, and the engine works again afterwards
-    let n=0; const {f,e}=make(()=>(++n===1?'hang':{out:IDENT()}),{timeoutMs:120});
+    let n=0; const {f,e}=make(()=>(++n===1?'hang':{out:IDENT()}),{ediabasLib:{exe,timeoutMs:120}});
     const t0=Date.now(), x=await fails(e.run('D_MOTOR','IDENT'),'timeout',/did not finish within 0\.1 s and was stopped/), ms=Date.now()-t0;
     assert.strictEqual(x.killed,true); assert.strictEqual(f.calls[0].child.killed,true); assert.ok(ms>=100&&ms<1500,`took ${ms} ms`);
     assert.strictEqual(CAR.variant(await e.run('D_MOTOR','IDENT')),'MSD80');
