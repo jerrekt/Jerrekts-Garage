@@ -4,6 +4,9 @@ One page for four BMWs (E36 M3, E46 330Ci, E90 328i, F30 328i). It keeps a histo
 
 **Status (2026-12-24): read only, and never tried on a car.** Everything below was tested on made-up logs, a simulated car and a fake cable. Treat it as unproven until a real read is logged here.
 
+
+> Update, 2026-12-24 evening: after this page was written the branch gained fixes to the D-CAN framing, a cable test that needs no BMW files, and a fallback engine, and the name shown in the program became "Jerrekt's Tuning". Folders and file names still say `e46-kaizen`. Still tested on simulations only, never on a car. Check the branch head for the current state.
+
 ## What it does
 - **Logs:** reads an engine logger's CSV and flags lean, rich, misfires, knock, idle hunting, sensor dropouts, overheating and low voltage. Keeps numbered revisions (what changed, why, keep or revert), compares each with the one before, and draws control charts against the baseline.
 - **Codes:** paste fault codes, get plain English, what to check first, and what changed since the last scan.
