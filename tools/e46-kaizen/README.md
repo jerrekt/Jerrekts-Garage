@@ -1,4 +1,4 @@
-# BMW Kaizen log
+# Jerrekt's Tuning (BMW Kaizen log)
 
 One page for BJ's four BMWs (E46 330Ci, E90 328i, F30, E36 M3):
 
@@ -11,8 +11,18 @@ Limits are starting points, not BMW specs. The Car tab has been tested on a simu
 ## Use it
 
 - Logs and Codes: open `e46-kaizen.html` in a browser. Nothing leaves the computer.
-- Car: on the laptop, double-click `Start Kaizen.cmd`. It installs the engine the first time, starts the bridge and opens the page connected. `"Start Kaizen.cmd" --sim` shows a made-up car instead.
+- Car: on the laptop, double-click `Jerrekt's Tuning.cmd`. It installs the engine the first time, starts the bridge and opens the page connected. `"Jerrekt's Tuning.cmd" --sim` shows a made-up car instead.
 - Before the first real read, copy `bridge/config.example.json` to `bridge/config.json` and set the cable's COM port and the folder with BMW's module files. Per-car settings are in [CAR-LINK.md](CAR-LINK.md).
+
+## Before the first real read on the E90
+
+1. `Probe E90.cmd`: asks each module "who are you" with one fixed, read-only request. Needs the cable and the car, not BMW's files. Says CABLE AND CAR TALK or NO ANSWER and saves a log in `bridge/logs/`.
+2. `node bridge/dryrun.js "C:/EDIABAS/Ecu"`: no cable needed. Shows which connection type each BMW module file tries first; it must be 0x110 or 0x10f for the E90.
+3. Then `Jerrekt's Tuning.cmd` and the Car tab.
+
+If the main engine will not read the car, `bridge/EDIABASLIB.md` describes the fallback engine (`"engine": "ediabaslib"` in the config).
+
+The name shown in the page and window is one setting: `APP_NAME` in `src/car.js`.
 
 ## How the Car tab is built
 
@@ -35,5 +45,7 @@ Edit files in `src/` or `bridge/`, then:
 ```
 node src/test.js      # must end with ALL PASS
 node bridge/test.js   # must end with BRIDGE ALL PASS
+node bridge/probe-test.js        # PROBE ALL PASS
+node bridge/ediabaslib-test.js   # EDIABASLIB ALL PASS
 node src/build.js     # rebuilds e46-kaizen.html
 ```

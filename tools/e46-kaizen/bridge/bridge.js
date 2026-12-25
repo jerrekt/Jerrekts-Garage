@@ -12,14 +12,14 @@
 //    other computers can't use it.
 //  - Every job is written to bridge/logs/ with the time and outcome.
 const http=require('http'), fs=require('fs'), path=require('path'), crypto=require('crypto'), {spawn}=require('child_process');
-const CAR=require('../src/car.js'), {realEngine,simEngine}=require('./engine.js');
+const CAR=require('../src/car.js'), {realEngine,simEngine}=require('./engine.js'), {ediabasLibEngine}=require('./ediabaslib.js');
 const ROOT=path.join(__dirname,'..'), VERSION='0.2.0';
 
 function readConfig(argv){
   const sim=argv.includes('--sim'), arg=k=>{ const i=argv.indexOf(k); return i>=0?argv[i+1]:undefined; };
   let file={}; const p=arg('--config')||path.join(__dirname,'config.json');
   if(fs.existsSync(p)){ try{ file=JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'')); }catch(e){ throw new Error(`${p} is not valid JSON: ${e.message}. In a Windows path write / or \\\\ , not a single \\ .`); } }
-  const cfg={sim,open:argv.includes('--open'),port:+(arg('--port')||file.port||6810),ecuPath:arg('--ecu-path')||file.ecuPath||'C:\\EDIABAS\\Ecu',interface:file.interface||'kdcan',options:{...(file.options||{})},timeoutMs:file.timeoutMs||10000,configFound:fs.existsSync(p)};
+  const cfg={sim,engine:String(arg('--engine')||file.engine||'ediabasx').toLowerCase(),ediabasLib:file.ediabasLib||{},open:argv.includes('--open'),port:+(arg('--port')||file.port||6810),ecuPath:arg('--ecu-path')||file.ecuPath||'C:\\EDIABAS\\Ecu',interface:file.interface||'kdcan',options:{...(file.options||{})},timeoutMs:file.timeoutMs||10000,configFound:fs.existsSync(p)};
   if(arg('--serial-port')) cfg.options.port=arg('--serial-port');
   if(!Number.isInteger(cfg.port)||cfg.port<1024||cfg.port>65535) throw new Error('Port must be a number from 1024 to 65535.');
   return cfg;
@@ -27,9 +27,9 @@ function readConfig(argv){
 // Plain-English reasons for the failures we can recognise. The engine's own words go along as detail.
 function explainError(e){
   const m=String(e&&e.message||e), k=e&&e.kind;
-  if(k==='nofile'||k==='nojob'||k==='blocked'||k==='bad') return {kind:k,message:m};
+  if(k==='nofile'||k==='nojob'||k==='blocked'||k==='bad'||k==='setup') return {kind:k,message:m};
   if(k==='timeout'||/timeout|timed out|IFH_0009|no response|DS2: (incomplete|short)/i.test(m)) return {kind:'timeout',message:'No answer from this module. Either the car does not have it, the ignition is off, or the cable is in the wrong mode.',detail:m};
-  if(k==='port'||/ENOENT|cannot open|File not found|Access denied|EACCES|EBUSY|Opening COM|Error: Opening|Port is not open|port is closed/i.test(m)) return {kind:'port',message:'The cable port could not be opened. Check the cable is plugged into the same USB port and no other program (ByteLogger, INPA) is using it.',detail:m};
+  if(k==='port'||/ENOENT|cannot open|File not found|Access denied|EACCES|EBUSY|Opening COM|Error: Opening|Port is not open|port is closed|Serial port (not open|closed)/i.test(m)) return {kind:'port',message:'The cable port could not be opened. Check the cable is plugged into the same USB port and no other program (ByteLogger, INPA) is using it.',detail:m};
   if(/Cannot find (module|package)|ERR_MODULE_NOT_FOUND/i.test(m)) return {kind:'setup',message:'The engine is not installed yet. Run "npm install" in the bridge folder.',detail:m};
   return {kind:'engine',message:'The engine reported an error.',detail:m};
 }
@@ -82,11 +82,12 @@ async function main(){
   const cfg=readConfig(process.argv.slice(2));
   let engine;
   if(cfg.sim) engine=simEngine();
+  else if(cfg.engine==='ediabaslib') engine=ediabasLibEngine(cfg); // fallback engine, see bridge/EDIABASLIB.md
   else { try{ engine=await realEngine({...cfg,log:o=>{ if(process.env.KAIZEN_VERBOSE) console.log(JSON.stringify(o)); }}); }catch(e){ console.error(explainError(e).message+'\n  '+e.message); process.exit(1); } }
   const b=makeBridge(cfg,engine); let url;
-  try{ url=await b.start(); }catch(e){ console.error(e.code==='EADDRINUSE'?`Port ${cfg.port} is in use. Kaizen may already be running; close its other window first.`:e.message); process.exit(1); }
+  try{ url=await b.start(); }catch(e){ console.error(e.code==='EADDRINUSE'?`Port ${cfg.port} is in use. ${CAR.APP_NAME} may already be running; close its other window first.`:e.message); process.exit(1); }
   const d=engine.describe();
-  console.log(`Kaizen bridge ${VERSION} (${engine.name}), read only`);
+  console.log(`${CAR.APP_NAME} bridge ${VERSION} (${engine.name}), read only`);
   if(!cfg.sim){ console.log(`  BMW files: ${d.ecuPath} ${d.ecuPathFound?`(${d.fileCount} module files)`:'(FOLDER NOT FOUND)'}`); console.log(`  Cable:     ${d.port||'(no port set in bridge/config.json)'}`); }
   console.log(`  Open:      ${url}\n  Close this window to stop.`);
   if(cfg.open){ try{ const c=process.platform==='win32'?spawn('cmd',['/c','start','',url],{detached:true,stdio:'ignore'}):spawn(process.platform==='darwin'?'open':'xdg-open',[url],{detached:true,stdio:'ignore'}); c.on('error',()=>{}); c.unref(); }catch(e){} }

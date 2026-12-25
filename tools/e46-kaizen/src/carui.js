@@ -3,7 +3,7 @@ const BR=window.KAIZEN_BRIDGE||null;
 const cu={state:null,files:null,err:'',busy:false,progress:null,simReads:{},live:{ecu:'',jobs:null,job:'',rows:null,samples:[],on:false,note:''},order:null};
 async function bridge(path,body){
   let r; try{ r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Kaizen-Token':BR.token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}); }
-  catch(e){ return {ok:false,error:{kind:'down',message:'The bridge is not answering. Its window may have been closed. Start Kaizen again.'}}; }
+  catch(e){ return {ok:false,error:{kind:'down',message:'The bridge is not answering. Its window may have been closed. Start '+CAR.APP_NAME+' again.'}}; }
   try{ return await r.json(); }catch(e){ return {ok:false,error:{kind:'down',message:'The bridge sent something unreadable.'}}; }
 }
 const runJob=(ecu,job,params)=>bridge('/api/job',{ecu,job,params:params||[]});
@@ -63,7 +63,7 @@ async function readOrder(){ if(cu.busy) return; const order={rows:[],date:today(
 
 // ---- the tab
 function drawCar(){ const id=st.active, out=[], B=$('#body'), sim=BR&&BR.simulated; $('#carSel').disabled=$('#bDemo').disabled=$('#bImp').disabled=cu.busy;
-  if(!BR){ out.push(h('div',{class:'card'},h('h2',{},'Not connected to a car'),h('p',{style:'margin-top:8px;max-width:72ch'},'This page was opened as a plain file, so it can\'t reach the cable. On the laptop, double-click "Start Kaizen.cmd" in the program folder. It starts the bridge and opens this page connected.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},'The bridge only reads. It needs the cable\'s COM port and the folder with BMW\'s module files, both set in bridge\\config.json.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},CARS[id].link))); return B.replaceChildren(...out); }
+  if(!BR){ out.push(h('div',{class:'card'},h('h2',{},'Not connected to a car'),h('p',{style:'margin-top:8px;max-width:72ch'},'This page was opened as a plain file, so it can\'t reach the cable. On the laptop, double-click "'+CAR.APP_NAME+'.cmd" in the program folder. It starts the bridge and opens this page connected.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},'The bridge only reads. It needs the cable\'s COM port and the folder with BMW\'s module files, both set in bridge\\config.json.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},CARS[id].link))); return B.replaceChildren(...out); }
   if(!cu.state&&!cu.err){ carConnect(); out.push(h('div',{class:'card'},h('p',{class:'muted'},'Connecting to the bridge.'))); return B.replaceChildren(...out); }
   const s=cu.state, plan=s?CAR.planModules(id,cu.files):[], usable=plan.filter(m=>m.ecu), probs=[];
   if(s&&!sim){ if(!s.ecuPathFound) probs.push(`BMW files folder not found: ${s.ecuPath}. Set "ecuPath" in bridge\\config.json.`); else if(!s.fileCount) probs.push(`No module files (.prg or .grp) in ${s.ecuPath}.`); if(!s.port) probs.push('No cable port set. Set "options.port" in bridge\\config.json, for example COM4.'); }

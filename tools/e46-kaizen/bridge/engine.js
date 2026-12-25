@@ -14,11 +14,18 @@ async function realEngine(cfg){
   const err=(kind,message)=>Object.assign(new Error(message),{kind});
   const list=()=>fs.existsSync(cfg.ecuPath)?fs.readdirSync(cfg.ecuPath).filter(f=>/\.(grp|prg)$/i.test(f)):[];
   const resolve=ecu=>{ const want=ecu.toUpperCase(), all=list(); return all.find(f=>f.toUpperCase()===want+'.GRP')||all.find(f=>f.toUpperCase()===want+'.PRG')||null; };
-  const portTrouble=e=>/ENOENT|EACCES|EBUSY|Access denied|cannot open|Opening|Port is not open|port is closed|File not found/i.test(String(e&&e.message));
+  const portTrouble=e=>/ENOENT|EACCES|EBUSY|Access denied|cannot open|Opening|Port is not open|port is closed|Serial port (not open|closed)|File not found/i.test(String(e&&e.message));
   const close=async()=>{ const e=ed; ed=null; loaded=null; if(e){ try{ await e.disconnect(); }catch(x){} } };
+  // On connect the library normally sends two test telegrams meant for a special adapter. A plain cable on a D-CAN car
+  // should not get those, so "probeAdapter": false in the config builds the interface without that probe.
+  // Leave the probe on for K-line cars (E46, E36): the library's K-line path relies on it.
+  async function makeIface(){ const o=cfg.options||{};
+    if(cfg.interface==='kdcan'&&o.probeAdapter===false){ const {SerialInterface}=await import('@emdzej/ediabasx-interface-serial'), {NodeSerialTransport}=await import('@emdzej/ediabasx-interface-serial/node');
+      return new SerialInterface({port:o.port,baudRate:115200,dataBits:8,parity:'none',stopBits:1,timeoutMs:o.timeoutMs||5000,probeAdapterOnConnect:false,transport:new NodeSerialTransport()}); }
+    return createInterface(cfg.interface,o); }
   // Open the cable. Only kept once the connect worked, so a failed try is tried again next time.
   async function open(){ if(!cfg.makeInterface&&(!cfg.options||!cfg.options.port)) throw err('port','No cable port is set. Put "options": {"port": "COM4"} in bridge/config.json.');
-    const iface=cfg.makeInterface?cfg.makeInterface():createInterface(cfg.interface,cfg.options); addBmwFast(iface,cfg.log); // makeInterface: tests pass a fake cable
+    const iface=cfg.makeInterface?cfg.makeInterface():await makeIface(); addBmwFast(iface,cfg.log); // makeInterface: tests pass a fake cable
     const e=new Ediabas({ecuPath:cfg.ecuPath,interface:iface,timeout:cfg.timeoutMs}); await e.connect(); ed=e; }
   const stillGroup=()=>/\.grp$/i.test(String((ed.getSgbdInfo()||{}).path||''));
   // Job names in the loaded file: the described jobs, or the bare job table when a file has no descriptions.

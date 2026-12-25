@@ -1,6 +1,7 @@
 @echo off
-rem Starts the Kaizen bridge and opens the page. Close this window to stop.
-rem Add --sim to try it with a made-up car: "Start Kaizen.cmd" --sim
+title Jerrekt's Tuning
+rem Starts the bridge and opens the page. Close this window to stop.
+rem Add --sim to try it with a made-up car: "Jerrekt's Tuning.cmd" --sim
 cd /d "%~dp0"
 where node >nul 2>nul || (echo Node.js is not installed. Get it from nodejs.org, then run this again. & pause & exit /b 1)
 if not exist bridge\node_modules\.installed (

@@ -4,6 +4,10 @@
 // Job names follow BMW's naming habits in its module files. Nothing in this file has
 // been tried on a car yet (2026-12-24).
 
+// The program's name, shown in the page title, the header and the bridge window. Change it here, run
+// `node src/build.js`, and rename the .cmd file to match.
+const APP_NAME="Jerrekt's Tuning";
+
 // ---- which jobs the bridge will run
 // Reading only. A job runs only if its name is on the read list AND has none of the
 // words that mean "change something". Everything else is refused by the bridge itself,
@@ -91,5 +95,5 @@ const orderJobs=jobs=>(jobs||[]).map(j=>String(j.name).toUpperCase()).filter(n=>
 // Faults as plain text, for pasting into a note or to Claude.
 function faultsText(read){ return (read.modules||[]).map(m=>`${m.name} (${m.variant||m.ecu||'no file'}): `+(m.state!=='ok'?m.note||m.state:m.faults.length?'\n'+m.faults.map(f=>`  ${f.code}${f.pcode?' '+f.pcode:''} ${f.text}${f.present?' ['+f.present+']':''}${f.count!=null?' x'+f.count:''}`).join('\n'):'no faults')).join('\n'); }
 
-const CAR={jobClass,okEcu,MODULES,planModules,field,jobStatus,variant,parseFaults,compareFaults,liveValues,orderOptions,hasOption,orderJobs,faultsText};
+const CAR={APP_NAME,jobClass,okEcu,MODULES,planModules,field,jobStatus,variant,parseFaults,compareFaults,liveValues,orderOptions,hasOption,orderJobs,faultsText};
 if(typeof module!=='undefined') module.exports=CAR;

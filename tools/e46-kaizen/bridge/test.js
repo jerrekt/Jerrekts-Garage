@@ -128,7 +128,7 @@ const raw=(port,o={})=>new Promise((ok,no)=>{ const r=http.request({host:'127.0.
       fs.writeFileSync(f,JSON.stringify({port:80})); A.throws(()=>readConfig(['--config',f]),/Port must be/); fs.writeFileSync(f,JSON.stringify({port:'6810; rm'})); A.throws(()=>readConfig(['--config',f]),/Port must be/);
       fs.writeFileSync(f,'{ecuPath:'); A.throws(()=>readConfig(['--config',f]),/not valid JSON/);
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
-    A.deepEqual(JSON.parse(fs.readFileSync(path.join(__dirname,'config.example.json'),'utf8')).options,{port:'COM4'}); }
+    A.deepEqual(JSON.parse(fs.readFileSync(path.join(__dirname,'config.example.json'),'utf8')).options,{port:'COM4',baudRate:115200,probeAdapter:false}); }
 
   // ---- failure reasons in plain English
   { const E=(m,kind)=>Object.assign(new Error(m),kind?{kind}:{}), x=explainError;
@@ -156,7 +156,10 @@ const raw=(port,o={})=>new Promise((ok,no)=>{ const r=http.request({host:'127.0.
     await A.rejects(()=>F.transact(cable([[...ans.slice(0,-1),0]]),req,par),/checksum/);
     await A.rejects(()=>F.transact(cable([ans.slice(0,5)]),req,par),e=>e.kind==='timeout');
     await A.rejects(()=>F.transact(cable([[0x12,0x34,0x56,0x78]],{echo:true}),req,par),/does not start like a telegram/);
-    { const w=tel([0x83,0xF1,0x12,0x7F,0x1A,0x78]); await A.rejects(()=>F.transact(cable([[w,w,w,w,w]]),req,par),e=>e.kind==='timeout'&&/wait/.test(e.message)); }
+    { const w=tel([0x83,0xF1,0x12,0x7F,0x1A,0x78]); A.deepEqual([...await F.transact(cable([[w,w,w,w,w,w]]),req,par)],w,'after retries+1 "wait" telegrams the last one goes back to the job, as EdiabasLib does'); await A.rejects(()=>F.transact(cable([[w]]),req,par),e=>e.kind==='timeout'&&/wait/.test(e.message)); }
+    // a cable that does not echo, with an answer shorter than the request: nothing is lost
+    { const short=tel([0x81,0xF1,0x12,0x5A]); A.deepEqual([...await F.transact(cable([short],{echo:false}),[0x84,0x12,0xF1,0x18,0x02,0xFF,0xFF],par)],short); }
+    await A.rejects(()=>F.transact(cable([],{echo:false}),req,par),/did not repeat the request/);
     // wiring into an interface: only the two D-CAN concepts are taken over
     { const c=cable([ans,ans]), seen=[], iface={transport:c,setCommParameter:async p=>{seen.push(['par',p[0]]);},transmitData:async r=>{seen.push(['tx']);return Uint8Array.of(1);}}; A.equal(F.addBmwFast(iface),true);
       await iface.setCommParameter([0x0006,9600,0,0,0,500,0,20]); A.deepEqual([...await iface.transmitData(req)],[1]); A.deepEqual(seen,[['par',6],['tx']]); A.equal(c.cfg,null);

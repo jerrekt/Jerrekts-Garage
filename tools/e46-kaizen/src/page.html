@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BMW Kaizen log</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>/*NAME*/</title>
 <style>
 :root{color-scheme:dark;--bg:#0e0e0f;--card:#17171a;--card2:#1f1f23;--line:#2f2f34;--text:#ece9e2;--muted:#a5a198;--gold:#c9a24a;--s1:#338ced;--s2:#e76624;--good:#0aac23;--bad:#eb6263;--warn:#fbb315}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
@@ -27,7 +27,7 @@ dialog{background:var(--card);color:var(--text);border:1px solid var(--line);bor
 .drop{outline:2px dashed var(--gold);outline-offset:-8px}details summary{cursor:pointer;color:var(--muted);font-size:12px}
 @media(max-width:1000px){main,.two,.charts{grid-template-columns:minmax(0,1fr)}.pdca{grid-template-columns:1fr 1fr}.scroll{overflow-x:auto}}
 </style></head><body>
-<header><h1>Kaizen log</h1><select id="carSel" aria-label="Car" style="width:auto"></select><span class="muted sm" id="carSub"></span><div class="tabs" role="tablist"><button id="tLogs" role="tab">Logs</button><button id="tCodes" role="tab">Codes</button><button id="tCar" role="tab">Car</button></div><span class="sp"></span><button id="bDemo">See simulated example</button><button id="bLim">Limits</button><button id="bImp">Import</button><button id="bExp">Export for Claude</button><button id="bLog" class="main">Add a log</button></header>
+<header><h1>/*NAME*/</h1><select id="carSel" aria-label="Car" style="width:auto"></select><span class="muted sm" id="carSub"></span><div class="tabs" role="tablist"><button id="tLogs" role="tab">Logs</button><button id="tCodes" role="tab">Codes</button><button id="tCar" role="tab">Car</button></div><span class="sp"></span><button id="bDemo">See simulated example</button><button id="bLim">Limits</button><button id="bImp">Import</button><button id="bExp">Export for Claude</button><button id="bLog" class="main">Add a log</button></header>
 <div id="demo" hidden><span>SIMULATED DATA. Not from your car. Faults were planted to show how this works.</span><button id="bReal">Back to my car</button></div>
 <main><div class="card" id="side"><div class="row"><h2>Revisions</h2><span class="sp"></span><button id="bRev">New</button></div><div id="revs" style="margin:10px -6px 0"></div></div><div class="col" id="body"></div></main>
 <div id="tip"></div><dialog id="dlg"></dialog><input type="file" id="fLog" accept=".csv,.txt,.log,.tsv" hidden><input type="file" id="fImp" accept=".json" hidden>

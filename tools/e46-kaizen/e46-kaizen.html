@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BMW Kaizen log</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jerrekt's Tuning</title>
 <style>
 :root{color-scheme:dark;--bg:#0e0e0f;--card:#17171a;--card2:#1f1f23;--line:#2f2f34;--text:#ece9e2;--muted:#a5a198;--gold:#c9a24a;--s1:#338ced;--s2:#e76624;--good:#0aac23;--bad:#eb6263;--warn:#fbb315}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
@@ -27,7 +27,7 @@ dialog{background:var(--card);color:var(--text);border:1px solid var(--line);bor
 .drop{outline:2px dashed var(--gold);outline-offset:-8px}details summary{cursor:pointer;color:var(--muted);font-size:12px}
 @media(max-width:1000px){main,.two,.charts{grid-template-columns:minmax(0,1fr)}.pdca{grid-template-columns:1fr 1fr}.scroll{overflow-x:auto}}
 </style></head><body>
-<header><h1>Kaizen log</h1><select id="carSel" aria-label="Car" style="width:auto"></select><span class="muted sm" id="carSub"></span><div class="tabs" role="tablist"><button id="tLogs" role="tab">Logs</button><button id="tCodes" role="tab">Codes</button><button id="tCar" role="tab">Car</button></div><span class="sp"></span><button id="bDemo">See simulated example</button><button id="bLim">Limits</button><button id="bImp">Import</button><button id="bExp">Export for Claude</button><button id="bLog" class="main">Add a log</button></header>
+<header><h1>Jerrekt's Tuning</h1><select id="carSel" aria-label="Car" style="width:auto"></select><span class="muted sm" id="carSub"></span><div class="tabs" role="tablist"><button id="tLogs" role="tab">Logs</button><button id="tCodes" role="tab">Codes</button><button id="tCar" role="tab">Car</button></div><span class="sp"></span><button id="bDemo">See simulated example</button><button id="bLim">Limits</button><button id="bImp">Import</button><button id="bExp">Export for Claude</button><button id="bLog" class="main">Add a log</button></header>
 <div id="demo" hidden><span>SIMULATED DATA. Not from your car. Faults were planted to show how this works.</span><button id="bReal">Back to my car</button></div>
 <main><div class="card" id="side"><div class="row"><h2>Revisions</h2><span class="sp"></span><button id="bRev">New</button></div><div id="revs" style="margin:10px -6px 0"></div></div><div class="col" id="body"></div></main>
 <div id="tip"></div><dialog id="dlg"></dialog><input type="file" id="fLog" accept=".csv,.txt,.log,.tsv" hidden><input type="file" id="fImp" accept=".json" hidden>
@@ -311,6 +311,10 @@ if(typeof module!=='undefined') module.exports={simLog};
 // Job names follow BMW's naming habits in its module files. Nothing in this file has
 // been tried on a car yet (2026-12-24).
 
+// The program's name, shown in the page title, the header and the bridge window. Change it here, run
+// `node src/build.js`, and rename the .cmd file to match.
+const APP_NAME="Jerrekt's Tuning";
+
 // ---- which jobs the bridge will run
 // Reading only. A job runs only if its name is on the read list AND has none of the
 // words that mean "change something". Everything else is refused by the bridge itself,
@@ -398,14 +402,14 @@ const orderJobs=jobs=>(jobs||[]).map(j=>String(j.name).toUpperCase()).filter(n=>
 // Faults as plain text, for pasting into a note or to Claude.
 function faultsText(read){ return (read.modules||[]).map(m=>`${m.name} (${m.variant||m.ecu||'no file'}): `+(m.state!=='ok'?m.note||m.state:m.faults.length?'\n'+m.faults.map(f=>`  ${f.code}${f.pcode?' '+f.pcode:''} ${f.text}${f.present?' ['+f.present+']':''}${f.count!=null?' x'+f.count:''}`).join('\n'):'no faults')).join('\n'); }
 
-const CAR={jobClass,okEcu,MODULES,planModules,field,jobStatus,variant,parseFaults,compareFaults,liveValues,orderOptions,hasOption,orderJobs,faultsText};
+const CAR={APP_NAME,jobClass,okEcu,MODULES,planModules,field,jobStatus,variant,parseFaults,compareFaults,liveValues,orderOptions,hasOption,orderJobs,faultsText};
 if(typeof module!=='undefined') module.exports=CAR;
 </script><script>// The Car tab: read modules, faults and live values through the bridge. Reading only.
 const BR=window.KAIZEN_BRIDGE||null;
 const cu={state:null,files:null,err:'',busy:false,progress:null,simReads:{},live:{ecu:'',jobs:null,job:'',rows:null,samples:[],on:false,note:''},order:null};
 async function bridge(path,body){
   let r; try{ r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Kaizen-Token':BR.token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}); }
-  catch(e){ return {ok:false,error:{kind:'down',message:'The bridge is not answering. Its window may have been closed. Start Kaizen again.'}}; }
+  catch(e){ return {ok:false,error:{kind:'down',message:'The bridge is not answering. Its window may have been closed. Start '+CAR.APP_NAME+' again.'}}; }
   try{ return await r.json(); }catch(e){ return {ok:false,error:{kind:'down',message:'The bridge sent something unreadable.'}}; }
 }
 const runJob=(ecu,job,params)=>bridge('/api/job',{ecu,job,params:params||[]});
@@ -465,7 +469,7 @@ async function readOrder(){ if(cu.busy) return; const order={rows:[],date:today(
 
 // ---- the tab
 function drawCar(){ const id=st.active, out=[], B=$('#body'), sim=BR&&BR.simulated; $('#carSel').disabled=$('#bDemo').disabled=$('#bImp').disabled=cu.busy;
-  if(!BR){ out.push(h('div',{class:'card'},h('h2',{},'Not connected to a car'),h('p',{style:'margin-top:8px;max-width:72ch'},'This page was opened as a plain file, so it can\'t reach the cable. On the laptop, double-click "Start Kaizen.cmd" in the program folder. It starts the bridge and opens this page connected.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},'The bridge only reads. It needs the cable\'s COM port and the folder with BMW\'s module files, both set in bridge\\config.json.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},CARS[id].link))); return B.replaceChildren(...out); }
+  if(!BR){ out.push(h('div',{class:'card'},h('h2',{},'Not connected to a car'),h('p',{style:'margin-top:8px;max-width:72ch'},'This page was opened as a plain file, so it can\'t reach the cable. On the laptop, double-click "'+CAR.APP_NAME+'.cmd" in the program folder. It starts the bridge and opens this page connected.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},'The bridge only reads. It needs the cable\'s COM port and the folder with BMW\'s module files, both set in bridge\\config.json.'),h('p',{class:'muted',style:'margin-top:8px;max-width:72ch'},CARS[id].link))); return B.replaceChildren(...out); }
   if(!cu.state&&!cu.err){ carConnect(); out.push(h('div',{class:'card'},h('p',{class:'muted'},'Connecting to the bridge.'))); return B.replaceChildren(...out); }
   const s=cu.state, plan=s?CAR.planModules(id,cu.files):[], usable=plan.filter(m=>m.ecu), probs=[];
   if(s&&!sim){ if(!s.ecuPathFound) probs.push(`BMW files folder not found: ${s.ecuPath}. Set "ecuPath" in bridge\\config.json.`); else if(!s.fileCount) probs.push(`No module files (.prg or .grp) in ${s.ecuPath}.`); if(!s.port) probs.push('No cable port set. Set "options.port" in bridge\\config.json, for example COM4.'); }
@@ -616,7 +620,7 @@ function limDialog(){ const lab={warmC:'Counts as warm, °C',trimPct:'Fuel corre
   open(h('h2',{},'Limits'),h('p',{class:'muted',style:'margin-top:4px'},'These are starting points, not BMW specs. Changes apply to logs you add from now on.'),h('div',{class:'form g2'},Object.keys(lab).map(k=>h('label',{},lab[k],f[k]))),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{for(const k in f){const x=parseFloat(f[k].value);if(x>0)st.limits[k]=x;}close();save();}},'Save'),h('button',{onclick:()=>{for(const k in f)f[k].value=LIMITS[k];}},'Reset'),h('button',{onclick:close},'Cancel'))); }
 function exportAll(){ const b=new Blob([JSON.stringify({...st,simulated:demo,exported:new Date().toISOString()})],{type:'application/json'}),a=h('a',{href:URL.createObjectURL(b),download:`bmw-kaizen-${demo?'SIMULATED-':''}${today()}.json`}); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
 const tally=d=>{const c=Object.values(d.cars);return `${c.reduce((a,x)=>a+x.revs.length,0)} revisions, ${c.reduce((a,x)=>a+x.revs.reduce((b,r)=>b+r.logs.length,0),0)} logs and ${c.reduce((a,x)=>a+x.scans.length,0)} code scans`+(c.some(x=>(x.reads||[]).length)?` and ${c.reduce((a,x)=>a+(x.reads||[]).length,0)} car reads`:'');};
-async function importFile(f){ let d; try{d=JSON.parse(await f.text());}catch(e){return alertBox('Could not import','That file is not a Kaizen export.');} const up=upgrade(d); if(!up)return alertBox('Could not import','That file is not a Kaizen export.'); if(d.simulated)return alertBox('Not imported','That export is simulated data, so it was kept out of your car\'s history.');
+async function importFile(f){ let d; try{d=JSON.parse(await f.text());}catch(e){return alertBox('Could not import','That file is not an export from this program.');} const up=upgrade(d); if(!up)return alertBox('Could not import','That file is not an export from this program.'); if(d.simulated)return alertBox('Not imported','That export is simulated data, so it was kept out of your car\'s history.');
   open(h('h2',{},'Replace your history?'),h('p',{style:'margin:10px 0 16px'},`The file has ${tally(up)}. You have ${tally(real)} here now, and all of it will be replaced.`),h('div',{class:'row'},h('button',{class:'main',onclick:()=>{real=up;st=real;demo=false;sel=car().revs.length-1;logIx=0;close();save();draw();}},'Replace'),h('button',{onclick:close},'Cancel'))); }
 function startDemo(){ demo=true; st=fresh(); const mk=(o,name)=>{const p=parseCSV(simLog(o));return summarise(build(p,autoMap(p.names)),name);};
   Object.assign(car().revs[0],{change:'Simulated car with planted faults',logs:[mk({seed:1},'simulated-rev0.csv')]});

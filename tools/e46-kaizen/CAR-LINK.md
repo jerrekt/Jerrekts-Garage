@@ -24,7 +24,7 @@ Labels: **read** = read in source code or docs (source given). **tested (fake ca
 Cable: the BimmerGeeks K+DCAN cable as is (pins 7 and 8 not bridged), dash port. Ignition on, engine off.
 
 ```json
-{ "ecuPath": "C:/EDIABAS/Ecu", "interface": "kdcan", "options": { "port": "COM4", "baudRate": 115200, "timeoutMs": 5000 } }
+{ "ecuPath": "C:/EDIABAS/Ecu", "interface": "kdcan", "options": { "port": "COM4", "baudRate": 115200, "probeAdapter": false } }
 ```
 
 | Item | Finding | Label |
@@ -38,6 +38,14 @@ Cable: the BimmerGeeks K+DCAN cable as is (pins 7 and 8 not bridged), dash port.
 | VIN | `D_CAS` job `STATUS_FAHRGESTELLNUMMER`, result `FGNUMMER`. | read (same file) |
 | Shape of the vehicle order text | The page looks for options written as `$2VB`. Whether `C_FA_LESEN` returns that text form or packed bytes is not confirmed. | guess |
 | If the first read gets no answer | 1. Check ignition and that no other program has COM4. 2. Start with `EDIABASX_VERBOSE=1` and send Claude the window text. 3. Switch to EdiabasLib's `EdiabasTest.exe`. | plan |
+
+Added 2026-12-24 evening after a line-by-line review of the framing against EdiabasLib (fake cable only, still not tried on the car):
+
+- `"probeAdapter": false` for this car: without it the engine sends two test telegrams meant for a special adapter before the first real request. EdiabasLib sends nothing at connect for a plain cable. Leave the probe on for the K-line cars.
+- Open risk: a group file tries one connection type after another, but EdiabasX gives up at the first that gets no answer. If a file's first try is not D-CAN (0x110) or BMW-FAST (0x10f), that module cannot be reached through the group file. `node bridge/dryrun.js "C:/EDIABAS/Ecu"` shows the order with no cable.
+- "No answer, and the cable did not repeat the request" means cable or ignition, not the module: the echo needs the car's 12 V.
+- `Probe E90.cmd` tests cable and car with no BMW files: one fixed read-only request (`82 <address> F1 1A 80`) to the usual E90 addresses (12 engine, 18 gearbox, 29 stability control, 40 car access, 60 cluster, 72 footwell, 00 junction box, 01 airbag, 78 climate; usual addresses, not confirmed for this car).
+- Fallback engine: `bridge/EDIABASLIB.md` (EdiabasLib's EdiabasTest.exe, one run per job).
 
 ### Tire warning off (no TPMS sensors fitted)
 
