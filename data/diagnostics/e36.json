@@ -1,22 +1,39 @@
 {
   "_note": "Web research 2026-12-24, not tested on a car. Partial code list. Meanings paraphrase the MS411DS1 fault table; check_first lines are suggestions. No VINs here.",
   "car": "e36",
+  "year": 1997,
+  "model": "M3 sedan (S52), manual swapped",
   "updated": "2026-12-24",
   "tested_on_car": false,
+  "confirmed_by_owner": [
+    "Manual swapped from automatic",
+    "Replacement engine computer with the manual swap in its tune; version not read yet",
+    "Automatic gearbox computer removed",
+    "ASC button fitted",
+    "20-pin adapter owned, wiring not metered yet"
+  ],
+  "next_step": "Meter the 20-pin adapter, read the labels on the engine computer and the ABS/ASC unit, then IDENT and a fault read from the dash socket. Clear nothing.",
+  "docs": [
+    "docs/diagnostics/e36.md",
+    "docs/diagnostics/README.md",
+    "docs/diagnostics/cables-and-laptop.md",
+    "docs/diagnostics/kaizen-program.md"
+  ],
   "ports": [
     {
       "name": "Dash 16-pin OBD-II",
       "reaches": [
         "engine computer"
       ],
-      "note": "Under-hood 20-pin cap must be on."
+      "note": "Under-hood 20-pin cap must be on. Start with pins 7 and 8 joined."
     },
     {
       "name": "Under-hood 20-pin round",
       "reaches": [
         "all modules on the diagnostic lines"
       ],
-      "note": "Needs a 20-pin adapter; the owner has one. Check its wiring with a meter first."
+      "note": "Needs a 20-pin adapter; the owner has one. Check its wiring with a meter first.",
+      "adapter_meter_check": "20-pin side to 16-pin side: 17 to 7; 20 to 7 or 8; 14 to 16; 19 to 4 and 5; nothing on 7 or 18."
     }
   ],
   "engine_computer": {
@@ -68,7 +85,8 @@
         "ASCMK4G1",
         "ASCMK20"
       ],
-      "readable": "unknown, leaning yes"
+      "readable": "unknown, leaning yes",
+      "note": "The car has an ASC button, so try the ASC files first. The unit's label decides."
     },
     {
       "name": "Airbag",
@@ -292,5 +310,6 @@
     "https://www.bimmerforums.com/forum/showthread.php?p=28566712",
     "https://www.manualslib.com/manual/816324/Bmw-E36.html?page=87",
     "https://raw.githubusercontent.com/RomRaider/RomRaider/master/src/main/java/com/romraider/io/protocol/ds2/iso9141/DS2Protocol.java"
-  ]
+  ],
+  "codes_valid_if": "IDENT reports MS41.1"
 }
