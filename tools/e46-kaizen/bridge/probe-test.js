@@ -153,7 +153,7 @@ const refusal=(addr,code)=>withSum([0x83,0xF1,addr,0x7F,0x1A,code]);
   { const l=P.portLines([{path:'COM4',manufacturer:'FTDI',vendorId:'0403',productId:'6001'},{path:'COM1'}]); A(/COM4.*FTDI.*0403\/6001.*probably the K\+DCAN cable/.test(l[0])); A(/COM1.*unknown.*----\/----$/.test(l[1])); }
 
   // ---- the Windows starter
-  { const cmd=fs.readFileSync(path.join(__dirname,'..','Probe E90.cmd'),'utf8'); A(!/[^\r]\n/.test(cmd),'CRLF line ends'); A(cmd.includes('cd /d "%~dp0"')); A(cmd.includes('node bridge\\probe.js --list')); A(cmd.includes('set PORT=COM4')); A(/set \/p PORT=/.test(cmd)); A(cmd.includes('node bridge\\probe.js --port "%PORT%" --all')); A(cmd.includes("Jerrekt's Tuning.cmd")); A(/\r\npause\r\n$/.test(cmd)); }
+  { const cmd=fs.readFileSync(path.join(__dirname,'..','Probe E90.cmd'),'utf8'); A(!/[^\r]\n/.test(cmd),'CRLF line ends'); A(cmd.includes('cd /d "%~dp0"')); A(cmd.includes('node bridge\\probe.js --list')); A(cmd.includes('set PORT=COM11')); A(/set \/p PORT=/.test(cmd)); A(cmd.includes('node bridge\\probe.js --port "%PORT%" --all')); A(cmd.includes("Jerrekt's Tuning.cmd")); A(/\r\npause\r\n$/.test(cmd)); }
 
   console.log('PROBE ALL PASS');
 })().catch(e=>{ console.error(e); process.exit(1); });
