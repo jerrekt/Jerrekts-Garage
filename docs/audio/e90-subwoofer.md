@@ -2,7 +2,31 @@
 
 Web research from 2026-12-24. Nothing here has been bought, fitted or measured on the car.
 
-## Pick
+## Update: the car already has the radio, amp and Epicenter. Only a sub is needed
+A sub "at 1 ohm" means either one sub with two 2 ohm coils wired in parallel, or two subs with two 4 ohm coils each, all in parallel. A dual 4 ohm sub by itself can only make 2 or 8 ohm.
+
+**Pick: one Sundown SA-12 v.2 D2, $430.** It is rated 1,250 W, which covers most amps that run at 1 ohm and everything the alternator can feed. If the amp makes 600 W or less at 1 ohm, the Rockford P3D2-12 at $260 is enough. Confidence: medium until the amp's 1 ohm power is known.
+
+| Amp's power at 1 ohm | Sub | Wiring | Sub rating | Price |
+|---|---|---|---|---|
+| up to 600 W | 1x Rockford P3D2-12 | coils in parallel | 600 W | $260 |
+| up to 600 W, shallow | 1x Sundown SD-4 12 D2 | coils in parallel | 600 W | $330 |
+| up to 750 W | 1x Alpine R2-W12D2 | coils in parallel | 750 W | $450 |
+| up to 1,250 W | **1x Sundown SA-12 v.2 D2** | coils in parallel | 1,250 W | $430 |
+| up to 1,200 W, loudest | 2x Rockford P3D4-12 | each sub's coils in parallel, then both subs in parallel | 600 W each | $520 |
+
+- Two subs are about 3 dB louder than one on the same power, but take the dual box and more trunk.
+- An amp gives its full power at 1 ohm. If that is more than the sub's rating, set the gain down to the sub's rating.
+- Alternator: about 1,000 W on music is what a hot idle covers (estimate, see below). Above that the battery fills in and voltage dips at lights.
+- Epicenter: the low notes it adds take amp power and cone travel. Keep its PFM (subsonic) filter on, and set the amp gain with the Epicenter effect turned up to where it will be used.
+- Box: the sealed single E90 box below, $270, 0.93 cu ft, 7.75 in deep. The SA-12 is 7.50 in deep and wants 1.0 cu ft, so get the maker to confirm fit. Sub plus box: about $700 with the SA-12, about $530 with the P3D2-12.
+- Not picked: Kicker CompR 12 D2 (500 W) wants at least 1.0 cu ft sealed, more than this box has ([Kicker](https://www.kicker.com/comp-r-12-2-ohm-subwoofer)).
+
+Specs and prices (seen 2026-12-24): [SA-12 v.2](https://sundownaudio.com/products/sundown-audio-sa-series-v-2-12-1000w-car-audio-subwoofer-sub), [P3D2-12](https://rockfordfosgate.com/products/details/p3d2-12/), [P3D4-12](https://rockfordfosgate.com/products/details/p3d4-12/), [SD-4 12](https://sundownaudio.com/collections/sd-series-subwoofers/products/sundown-audio-sd-4-series-12-400w-neo-car-audio-subwoofer-sub-neo-sd4), [R2-W12D2](https://www.sonicelectronix.com/item-194413-Alpine-R2-W12D2.html).
+
+The amp choices further down no longer apply. The alternator numbers, box, wiring and ground notes still do.
+
+## Earlier pick (before the update)
 **AudioControl EPIC1500 at 2 ohm (1,000 W) into two Rockford Fosgate P3D2-12 in the dual sealed E90 box, fed by the AudioControl unit already owned.** About $1,280 before tax and shipping. Confidence: high on the amp size, medium on the subs, low on how loud it is in the cabin until the rear-seat opening is known.
 
 Why this and not a bigger amp: the 180 A alternator is not the limit while driving, it is the limit at a red light with everything hot. 1,000 W is about what it covers there. After that the free gain is cone area: two subs on the same watts are about 3 dB louder than one ([source](https://audiointensity.com/blogs/car-subwoofer-enclosures/dual-subwoofer-box-guide)).
