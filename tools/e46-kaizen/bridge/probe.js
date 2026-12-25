@@ -241,7 +241,7 @@ function parseArgs(argv){
 function explainOpenError(err,port){
   const msg=String(err&&err.message||err);
   if(/access (is )?denied|EBUSY|resource busy|EACCES|permission denied|cannot lock/i.test(msg))
-    return port+' is in use by another program (or this user may not open it). Close ByteLogger, INPA, Jerrekt's Tuning or anything else using the cable and try again. ['+msg+']';
+    return port+' is in use by another program (or this user may not open it). Close ByteLogger, INPA, this program's other window or anything else using the cable and try again. ['+msg+']';
   if(/file not found|ENOENT|no such file|cannot find|unknown error code 2\b/i.test(msg))
     return 'There is no port called '+port+' right now. Plug the cable in and run with --list to see its name. ['+msg+']';
   return port+' could not be opened: '+msg;
