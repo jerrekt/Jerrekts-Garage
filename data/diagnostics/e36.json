@@ -77,13 +77,13 @@
     {
       "name": "ABS / ASC",
       "candidate_files": [
-        "ABSMK4",
-        "ABSMK4G",
-        "ABSMK20",
         "ASCMK4",
         "ASCMK4G",
         "ASCMK4G1",
-        "ASCMK20"
+        "ASCMK20",
+        "ABSMK4",
+        "ABSMK4G",
+        "ABSMK20"
       ],
       "readable": "unknown, leaning yes",
       "note": "The car has an ASC button, so try the ASC files first. The unit's label decides."
