@@ -2,7 +2,16 @@
 
 Web research from 2026-12-24. Nothing here has been bought, fitted or measured on the car.
 
-## Final pick: sub for the 2,500 W amp
+## Decision: one sub
+**One Sundown X-12 v.3 D2, $740, in a custom ported box.** Its two 2 ohm coils go in parallel for 1 ohm. Sundown's spec table rates it 2,500 W; the product title and one dealer say 2,000 W, so set the amp gain a little under full. Confidence: medium on the sub, low on the box until someone measures the trunk.
+
+- **Box:** Sundown asks for a ported box, 2.5 cu ft net, tuned to 32 Hz, 40 sq in of port, and does not recommend sealed. The sub is 9.67 in deep, needs an 11.09 in cutout, takes up 0.23 cu ft and weighs 68 lb ([Sundown](https://sundownaudio.com/products/sundown-audio-x-series-12-2000w-x-12-car-audio-subwoofer-sub-x12), [dealer listing](https://www.woofersetc.com/x-12-v-2-d2-sundown-audio-12-2000w-rms-dual-2-ohm-x-v-3-series-subwoofer.html)). No ready-made E90 box fits that: the trunk boxes above allow 7.75 in of depth and under 1 cu ft. It needs a box built for the car, or built at home. Cost not priced.
+- **Measure first:** trunk width between the wheel wells, height under the rear shelf, depth to the trunk lip, and where the ski hatch sits. Aim the port or the sub at the hatch.
+- **Epicenter:** a ported box unloads below its tuning, so the PFM (subsonic) filter must stay on. Its factory setting is 33 Hz, which suits a 32 Hz box.
+- **Alternator, wiring, voltage:** same as the section below. Full power holds while moving; at a hot red light the battery fills in.
+- **If the box turns out too big:** one Sundown U-12 v.2 D2 ($580, 2,000 W by the spec table) works sealed in 1 cu ft, 8.43 in deep. It was shown as not available on Sundown's page.
+
+## Earlier options for the 2,500 W amp (two subs were the pick before the decision)
 Facts now on file: the amp is 2,500 W RMS at 1 ohm (brand and model not given), the alternator label says 180 A, the rear seats do not fold, and there is a home-made ski hatch for the bass.
 
 **Pick: two Sundown SA-12 v.2 D4, about $860.** Each sub's two 4 ohm coils go in parallel (2 ohm), then the two subs go in parallel: 1 ohm. They are rated 1,250 W each, 2,500 W together, which is the amp's full output. Confidence: medium. The match is right on paper; the amp's real output and the trunk fit are not measured.
