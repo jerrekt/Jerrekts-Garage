@@ -1,0 +1,259 @@
+{
+  "_note": "Web research 2026-12-24, not tested on a car. Partial code list; the code numbers fit MS43 built 04/2000 to 08/2001. Meanings paraphrased; check_first lines are suggestions. No VINs here.",
+  "car": "e46",
+  "year": 2001,
+  "model": "330Ci convertible, manual swapped",
+  "updated": "2026-12-24",
+  "tested_on_car": false,
+  "ports": [
+    {
+      "name": "Dash 16-pin OBD-II, K-line",
+      "reaches": [
+        "engine computer on pin 7",
+        "all other modules on pin 8"
+      ],
+      "note": "Pins 7 and 8 must be joined: BimmerGeeks cable with its button in, or a cable whose switch joins them."
+    }
+  ],
+  "engine_computer": {
+    "name": "Siemens MS43 (expected, not read yet)",
+    "protocol": "DS2",
+    "serial": "9600 8E1",
+    "address": "0x12",
+    "group_file": "D_0012",
+    "module_file": "MS430DS0",
+    "module_file_fit": "Run IDENT first; the group file picks the right one.",
+    "read_jobs": [
+      "IDENT",
+      "AIF_LESEN",
+      "ECU_CONFIG",
+      "FS_LESEN",
+      "FS_SHADOW_LESEN",
+      "FS_QUICK_LESEN",
+      "STATUS_DIGITAL_OBDII",
+      "STATUS_MESSWERTEBLOCK",
+      "STATUS_SYSTEMCHECK_LAUFUNRUHE",
+      "KW_GEBER_FEHLER_LESEN",
+      "STATUS_LAMBDA_ADD_1",
+      "STATUS_LAMBDA_ADD_2",
+      "STATUS_LAMBDA_MUL_1",
+      "STATUS_LAMBDA_MUL_2",
+      "STATUS_VANOS_NW_LAGE_IST_SOLL_REF_EINLASS",
+      "STATUS_VANOS_NW_LAGE_IST_SOLL_REF_AUSLASS",
+      "STATUS_SYSTEMCHECK_SONDENHEIZUNG",
+      "STATUS_LMM_SPANNUNG"
+    ],
+    "not_in_this_file": [
+      "FS_LESEN_DETAIL",
+      "HS_LESEN"
+    ],
+    "never_run": [
+      "FS_LOESCHEN",
+      "ADAPT_*_LOESCHEN",
+      "ADAPT_LOESCHEN",
+      "STEUERN_*",
+      "START_*"
+    ],
+    "gearbox_check": {
+      "job": "ECU_CONFIG",
+      "results": [
+        "GE_VORHANDEN",
+        "EGS_VORHANDEN"
+      ],
+      "note": "1 means it still expects an automatic."
+    },
+    "raw_requests": {
+      "ident": "12 04 00 16",
+      "live_block": "12 05 0B 03 1F",
+      "vanos": "12 05 0B 90 8C",
+      "fuel_trims": "12 05 0B 91 8D"
+    }
+  },
+  "modules": [
+    {
+      "name": "Engine computer",
+      "address": "0x12",
+      "group_file": "D_0012"
+    },
+    {
+      "name": "ABS / stability",
+      "address": "0x56",
+      "group_file": "D_0056"
+    },
+    {
+      "name": "Airbag",
+      "address": "0xA4",
+      "group_file": "D_00A4"
+    },
+    {
+      "name": "Cluster",
+      "address": "0x80",
+      "group_file": "D_0080"
+    },
+    {
+      "name": "Immobilizer",
+      "address": "0x44",
+      "group_file": "D_0044"
+    },
+    {
+      "name": "Body module",
+      "address": "0x00",
+      "group_file": "D_0000"
+    },
+    {
+      "name": "Light module",
+      "address": "0xD0",
+      "group_file": "D_00D0"
+    },
+    {
+      "name": "Climate",
+      "address": "0x5B",
+      "group_file": "D_005B"
+    },
+    {
+      "name": "Soft top",
+      "address": "0x9C",
+      "group_file": "D_009C"
+    },
+    {
+      "name": "Steering angle",
+      "address": "0x57",
+      "group_file": "D_0057"
+    }
+  ],
+  "do_not_code": [
+    "Airbag",
+    "Soft top module",
+    "Cluster VIN or mileage"
+  ],
+  "cable_voltage_is_fake": true,
+  "codes": [
+    {
+      "code": "P0102",
+      "bmw_code": 8,
+      "meaning": "Air flow meter signal low",
+      "check_first": "Plug and 12 V feed, then the meter",
+      "system": "intake"
+    },
+    {
+      "code": "P0365",
+      "bmw_code": 18,
+      "meaning": "Exhaust cam sensor circuit",
+      "check_first": "Plug and wiring, then cam timing, then the sensor",
+      "system": "engine"
+    },
+    {
+      "code": "P0600",
+      "bmw_code": 217,
+      "meaning": "No message from the automatic gearbox computer",
+      "check_first": "Leftover from the automatic-to-manual swap",
+      "system": "transmission"
+    },
+    {
+      "code": "P1135",
+      "bmw_code": 25,
+      "meaning": "O2 heater voltage low, front, bank 1",
+      "check_first": "12 V feed at the sensor plug. All four heaters together points to one lost feed",
+      "system": "exhaust"
+    },
+    {
+      "code": "P1152",
+      "bmw_code": 55,
+      "meaning": "O2 heater voltage low, front, bank 2",
+      "check_first": "12 V feed at the sensor plug. All four heaters together points to one lost feed",
+      "system": "exhaust"
+    },
+    {
+      "code": "P1138",
+      "bmw_code": 79,
+      "meaning": "O2 heater voltage low, rear, bank 1",
+      "check_first": "12 V feed at the sensor plug. All four heaters together points to one lost feed",
+      "system": "exhaust"
+    },
+    {
+      "code": "P1156",
+      "bmw_code": 61,
+      "meaning": "O2 heater voltage low, rear, bank 2",
+      "check_first": "12 V feed at the sensor plug. All four heaters together points to one lost feed",
+      "system": "exhaust"
+    },
+    {
+      "code": "P0301",
+      "bmw_code": 238,
+      "meaning": "Misfire, cylinder 1",
+      "check_first": "Swap coil, then plug, see if it moves",
+      "system": "engine"
+    },
+    {
+      "code": "P0302",
+      "bmw_code": 239,
+      "meaning": "Misfire, cylinder 2",
+      "check_first": "Swap coil, then plug, see if it moves",
+      "system": "engine"
+    },
+    {
+      "code": "P0303",
+      "bmw_code": 240,
+      "meaning": "Misfire, cylinder 3",
+      "check_first": "Swap coil, then plug, see if it moves",
+      "system": "engine"
+    },
+    {
+      "code": "P0304",
+      "bmw_code": 241,
+      "meaning": "Misfire, cylinder 4",
+      "check_first": "Swap coil, then plug, see if it moves",
+      "system": "engine"
+    },
+    {
+      "code": "P0305",
+      "bmw_code": 242,
+      "meaning": "Misfire, cylinder 5",
+      "check_first": "Swap coil, then plug, see if it moves",
+      "system": "engine"
+    },
+    {
+      "code": "P0306",
+      "bmw_code": 243,
+      "meaning": "Misfire, cylinder 6",
+      "check_first": "Swap coil, then plug, see if it moves",
+      "system": "engine"
+    }
+  ],
+  "strip": {
+    "interior": "stays full",
+    "can_come_out": [
+      {
+        "part": "Automatic gearbox leftovers (module, plug, cooler, lines)",
+        "saves": null,
+        "note": "Scan first, then insulate the loose plug"
+      },
+      {
+        "part": "Engine-driven fan and clutch",
+        "saves": null,
+        "note": "Only with the factory manual-car electric fan fitted in its place"
+      },
+      {
+        "part": "A/C system",
+        "saves": "41.5 lb (one M3 owner)",
+        "note": "Own belt. A shop recovers the gas first. Keep the heater"
+      },
+      {
+        "part": "Cabin filter box under the windshield",
+        "saves": "4.4 kg with the bulkhead panel (M3 parts)",
+        "note": "Keep the panel and seals and close the cabin air inlet, or fumes can get in"
+      },
+      {
+        "part": "Washer tank and pump",
+        "saves": null,
+        "note": "Drift only"
+      }
+    ],
+    "leave_in": [
+      "Secondary air pump and other emissions parts",
+      "ABS unit (speedometer signal)",
+      "Power steering",
+      "Undertray"
+    ]
+  }
+}
