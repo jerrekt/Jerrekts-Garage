@@ -24,12 +24,16 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("GARAGE_SITE_TOKEN", "tok")
     monkeypatch.setenv("GARAGE_KITS_PATH", str(Path(__file__).resolve().parents[2] / "data" / "kits.json"))
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "")
+    cars = tmp_path / "cars.json"
+    cars.write_text(json.dumps({"cars": {"e36": {"year": 1997, "model": "M3"}, "e46": {"year": 2001, "model": "330Ci", "tag": "drift"}}}))
+    monkeypatch.setenv("GARAGE_CARS_PATH", str(cars))
     monkeypatch.setenv("GARAGE_ALLOWED_ORIGIN", "http://testserver")
     monkeypatch.setenv("DISCORD_CLIENT_ID", "app123")
     monkeypatch.setenv("DISCORD_CLIENT_SECRET", "shh")
     import app as mod
     mod.LIMITS.reset()
     mod._kits.update(data=None, at=0)
+    mod._cars.update(data=None, at=0)
     yield mod, key
 
 
@@ -213,3 +217,202 @@ def test_remove_deletes_log(env):
     with mod.db() as con:
         assert con.execute("SELECT count(*) FROM visits").fetchone()[0] == 0
         assert con.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
+
+
+# ---------- cars.json (year, model, tag of the admin's own cars) ----------
+
+def test_admin_car_gets_model_tag_and_year_fallback(env):
+    mod, key = env
+    c = TestClient(mod.app)
+    cmd(c, key, ADMIN, "addcar", name="BMW E36 M3", chassis="E36")           # no year in the database
+    cmd(c, key, ADMIN, "addcar", name="BMW E46", chassis="e46", year=2002)    # the database year wins
+    cmd(c, key, ADMIN, "addcar", name="Truck", chassis="truck")               # not in the file
+    for cid in ("e36", "e46", "truck"):
+        cmd(c, key, ADMIN, "public", car=cid, show=True)
+    pub = {x["id"]: x for x in c.get("/api/public").json()["cars"]}
+    assert (pub["e36"]["year"], pub["e36"]["model"]) == (1997, "M3") and "tag" not in pub["e36"]
+    assert (pub["e46"]["year"], pub["e46"]["model"], pub["e46"]["tag"]) == (2002, "330Ci", "drift")
+    assert pub["truck"]["year"] is None and "model" not in pub["truck"] and "tag" not in pub["truck"]
+    assert all("owner" not in x for x in pub.values())
+    signin(c, mod, ADMIN, "b")
+    me = {x["id"]: x for x in c.get("/api/me").json()["cars"]}
+    assert me["e36"]["model"] == "M3" and me["e36"]["year"] == 1997 and me["e46"]["tag"] == "drift"
+
+
+def test_friend_car_with_same_chassis_gets_no_facts(env):
+    mod, key = env
+    c = TestClient(mod.app)
+    cmd(c, key, JASON, "addcar", name="My E46", chassis="e46")
+    cmd(c, key, ADMIN, "approve", car="e46")
+    cmd(c, key, ADMIN, "public", car="e46", show=True)
+    pub = c.get("/api/public").json()["cars"][0]
+    assert pub["id"] == "e46" and pub["year"] is None and "model" not in pub and "tag" not in pub
+    for uid in (JASON, ADMIN):   # not in the owner's view, and not in the admin's view of a friend's car
+        signin(c, mod, uid, "x")
+        car = c.get("/api/me").json()["cars"][0]
+        assert car["year"] is None and "model" not in car and "tag" not in car
+
+
+@pytest.mark.parametrize("content", [None, "{not json", "[]", '{"cars": []}', '{"cars": {"e36": "M3", "e46": {"year": "2001", "model": 5}}}'])
+def test_missing_or_broken_cars_file_is_fine(env, tmp_path, monkeypatch, content):
+    mod, key = env
+    path = tmp_path / "other.json"
+    if content is not None:
+        path.write_text(content)
+    monkeypatch.setenv("GARAGE_CARS_PATH", str(path))
+    c = TestClient(mod.app)
+    cmd(c, key, ADMIN, "addcar", name="BMW E36 M3", chassis="e36")
+    cmd(c, key, ADMIN, "addcar", name="BMW E46", chassis="e46")
+    cmd(c, key, ADMIN, "public", car="e36", show=True)
+    r = c.get("/api/public")
+    assert r.status_code == 200
+    car = r.json()["cars"][0]
+    assert car["year"] is None and "model" not in car and "tag" not in car
+    signin(c, mod, ADMIN, "b")
+    assert c.get("/api/me").status_code == 200
+
+
+def test_default_cars_path_is_the_repo_file(env, monkeypatch):
+    mod, key = env
+    monkeypatch.delenv("GARAGE_CARS_PATH")
+    want = json.loads((Path(__file__).resolve().parents[2] / "data" / "cars.json").read_text())["cars"]
+    assert mod.load_cars() == want
+
+
+# ---------- bugs fixed ----------
+
+def test_state_cookie_is_not_a_session(env):
+    """Anyone gets a signed state cookie from /auth/login; it must not count as signed in."""
+    mod, key = env
+    c = TestClient(mod.app, follow_redirects=False)
+    state = c.get("/auth/login").cookies[mod.STATE_COOKIE]
+    c.cookies.clear()
+    c.cookies.set(mod.SESSION_COOKIE, state)
+    assert c.get("/api/me").json() == {"signed_in": False, "login": True}
+    assert act(c, action="addcar", name="Ghost").status_code == 401
+    with mod.db() as con:
+        assert con.execute("SELECT count(*) FROM cars").fetchone()[0] == 0
+
+
+def test_callback_needs_a_real_state(env):
+    mod, key = env
+    c = TestClient(mod.app, follow_redirects=False)
+    # a session token has no state in it: an empty state must not match it
+    c.cookies.set(mod.STATE_COOKIE, mod._sign({"uid": JASON, "name": "j"}, 600))
+    r = c.get("/auth/callback?code=abc&state=")
+    assert r.status_code == 302 and r.headers["location"].endswith("signin=failed")
+    # a non-ASCII state is a failed sign-in, not a server error
+    c.cookies.set(mod.STATE_COOKIE, mod._sign({"s": "abc"}, 600))
+    r = c.get("/auth/callback?code=abc&state=%C3%A9")
+    assert r.status_code == 302 and r.headers["location"].endswith("signin=failed")
+
+
+def test_bad_year_is_refused_not_a_crash(env):
+    mod, key = env
+    c = TestClient(mod.app)
+    signin(c, mod, ADMIN, "b")
+    for bad in ("abc", [1], 99999, 10 ** 30, 1.5):
+        assert act(c, action="addcar", name="X", year=bad).status_code == 400, bad
+    r = act(c, action="addcar", name="Y", year="2008")
+    assert r.status_code == 200 and r.json()["car"]["year"] == 2008
+    assert act(c, action="addcar", name="Z", year="").json()["car"]["year"] is None
+    assert act(c, action="addcar", name="Blank chassis", chassis="   ").json()["car"]["id"] == "blank-chassis"
+
+
+def test_dates_are_normalised_and_not_in_the_future(env):
+    mod, key = env
+    assert mod.parse_date("2025-7") == "2025-07"
+    assert mod.parse_date("2025-7-4") == "2025-07-04"
+    assert mod.parse_date("") == date.today().isoformat()
+    for bad in ("9999-12-31", "2999-01", "07/04/2025", "2025-13"):
+        with pytest.raises(mod.HTTPException):
+            mod.parse_date(bad)
+    c = TestClient(mod.app)
+    cmd(c, key, ADMIN, "addcar", name="BMW E36 M3", chassis="e36", miles=1000)
+    assert "future" in cmd(c, key, ADMIN, "log", car="e36", job="Brake fluid", date="9999-12-31")
+    assert "future" in cmd(c, key, ADMIN, "odo", car="e36", miles=2000, date="9999-12-31")
+
+
+def test_far_future_date_in_the_database_does_not_break_the_api(env):
+    """A date like that used to overflow the due math and take /api/me and /api/public down."""
+    mod, key = env
+    c = TestClient(mod.app)
+    cmd(c, key, ADMIN, "addcar", name="BMW E36 M3", chassis="e36", miles=1000)
+    cmd(c, key, ADMIN, "public", car="e36", show=True)
+    with mod.db() as con:
+        cur = con.execute("INSERT INTO visits(car_id, on_date, miles, raw, created_by, via, at) VALUES('e36','9999-12-31',1000,'x','x','import',0)")
+        con.execute("INSERT INTO jobs(visit_id, name) VALUES(?, 'Brake fluid flush')", (cur.lastrowid,))
+    r = c.get("/api/public")
+    assert r.status_code == 200
+    assert {d["job"]: d for d in r.json()["cars"][0]["due"]}["Brake fluid"]["status"] == "ok"
+
+
+def test_year_only_date_counts_for_the_time_rule(env):
+    mod, key = env
+    assert mod._d("2019") == date(2019, 1, 1) and mod._d("2019-06") == date(2019, 6, 1) and mod._d("2019-06-15") == date(2019, 6, 15)
+    assert mod._d("") is None and mod._d(None) is None and mod._d("soon") is None
+
+
+def test_next_due_names_the_right_plan(env):
+    """'Brake pads' used to report the Brake fluid plan (first word 'brake'), and jobs like
+    'Air filter' found nothing."""
+    mod, key = env
+    c = TestClient(mod.app)
+    cmd(c, key, ADMIN, "addcar", name="BMW E36 M3", chassis="e36", miles=100000)
+    cmd(c, key, ADMIN, "log", car="e36", job="Brake fluid flush", miles=90000, date="2020-01-01")   # long overdue
+    out = cmd(c, key, ADMIN, "log", car="e36", job="Brake pads front", miles=100000)
+    assert "Next: 30,000 mi left" in out and "months over" not in out
+    assert "Next: 15,000 mi left" in cmd(c, key, ADMIN, "log", car="e36", job="Engine air filter", miles=100000)
+    assert "Next:" not in cmd(c, key, ADMIN, "log", car="e36", job="Brake caliper rebuild", miles=100000)
+
+
+def test_backdated_work_without_miles_does_not_take_todays_mileage(env):
+    mod, key = env
+    c = TestClient(mod.app)
+    cmd(c, key, ADMIN, "addcar", name="BMW E36 M3", chassis="e36")
+    cmd(c, key, ADMIN, "odo", car="e36", miles=90000, date="2024-01-10")
+    cmd(c, key, ADMIN, "odo", car="e36", miles=100000, date="2025-06-01")
+    # done between the two readings: the mileage known then, not today's
+    assert "at 90,000 mi" in cmd(c, key, ADMIN, "log", car="e36", job="Spark plugs", date="2024-03-01")
+    # before any reading: unknown
+    assert "no mileage" in cmd(c, key, ADMIN, "log", car="e36", job="Alignment", date="2023-05")
+    # dated today: the current reading, as before
+    assert "at 100,000 mi" in cmd(c, key, ADMIN, "log", car="e36", job="Oil change")
+    with mod.db() as con:
+        # none of these was a reading: the odometer history is still just the two
+        assert [r[0] for r in con.execute("SELECT miles FROM odometer ORDER BY miles")] == [90000, 100000]
+        assert mod.current_miles(con, "e36") == (100000, "2025-06-01")
+        items = {d["job"]: d for d in mod.due_list(con, "e36")}
+    assert "20,000 mi left" in items["Spark plugs"]["text"]
+
+
+def test_visit_without_miles_is_ordered_by_its_date(env):
+    """A recent visit with no mileage used to sort below everything, so the due list kept
+    counting from an older visit and the log showed it at the bottom."""
+    mod, key = env
+    c = TestClient(mod.app)
+    cmd(c, key, ADMIN, "addcar", name="BMW E36 M3", chassis="e36")
+    cmd(c, key, ADMIN, "log", car="e36", job="Coolant flush", miles=50000, date="2020-01-01")
+    cmd(c, key, ADMIN, "log", car="e36", job="Tires", miles=80000, date="2024-01-01")
+    with mod.db() as con:   # as the importer writes a visit that has a date but no mileage
+        cur = con.execute("INSERT INTO visits(car_id, on_date, miles, raw, created_by, via, at) VALUES('e36','2025-02',NULL,'x','x','import',0)")
+        con.execute("INSERT INTO jobs(visit_id, name) VALUES(?, 'Coolant flush')", (cur.lastrowid,))
+        cur = con.execute("INSERT INTO visits(car_id, on_date, miles, raw, created_by, via, at) VALUES('e36',NULL,NULL,'y','x','import',0)")
+        con.execute("INSERT INTO jobs(visit_id, name) VALUES(?, 'Radiator')", (cur.lastrowid,))
+        items = {d["job"]: d for d in mod.due_list(con, "e36", today=date(2025, 6, 1))}
+        full = mod.car_full(con, con.execute("SELECT * FROM cars WHERE id='e36'").fetchone())
+    assert items["Coolant"]["last"] == {"date": "2025-02", "miles": None}
+    assert items["Coolant"]["status"] == "ok"   # 24 months from 2025-02, not from 2020
+    assert [(v["date"], v["miles"]) for v in full["visits"]] == [("2025-02", None), ("2024-01-01", 80000), ("2020-01-01", 50000), (None, None)]
+
+
+def test_pace_uses_the_later_date_when_miles_repeat(env):
+    mod, key = env
+    c = TestClient(mod.app)
+    cmd(c, key, ADMIN, "addcar", name="BMW E36 M3", chassis="e36")
+    cmd(c, key, ADMIN, "odo", car="e36", miles=10000, date="2025-01-01")
+    cmd(c, key, ADMIN, "odo", car="e36", miles=13650, date="2025-07-01")
+    cmd(c, key, ADMIN, "odo", car="e36", miles=13650, date="2026-01-01")   # the car sat: same miles, later date
+    with mod.db() as con:
+        pc = mod.pace(con, "e36", today=date(2026, 1, 11))
+    assert pc == {"miles_per_day": 10.0, "from": "2025-01-01", "to": "2026-01-01", "stale_days": 10}

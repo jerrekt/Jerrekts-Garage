@@ -18,7 +18,15 @@
     if (!bits.length) bits.push(n("unknown") === (c.due || []).length ? '<span class="st">nothing logged</span>' : '<span class="st ok">all good</span>');
     return `<div class="sum">${bits.join(" · ")}</div>`;
   }
-  function fold(id) { folded[id] = !folded[id]; saveFold(); renderMe(); loadPublic.render(); }
+  // Folding re-renders only the list the card is in, and gives the button its focus back.
+  function fold(id) {
+    folded[id] = !folded[id]; saveFold();
+    const root = id.startsWith("pub:") ? $cars : $me;
+    root === $cars ? loadPublic.render() : renderMe();
+    const b = root.querySelector(`[data-fold="${CSS.escape(id)}"]`); if (b) b.focus();
+  }
+  const hist = {}; // card key -> { open, sys }: the History fold-out and its filter chip, kept across re-renders
+  const diag = c => { const ch = String(c.chassis || "").toLowerCase(); return /^[a-z0-9-]+$/.test(ch) ? `<div data-diag="${esc(ch)}"></div>` : ""; };
 
   // ---- shared pieces ----
   function drum(m) {
@@ -29,23 +37,63 @@
     if (!due || !due.length) return "";
     return `<div class="rows">${due.map(d => `<div class="row ${esc(d.status)}"><div class="bar"></div><div><b>${d.safety && d.status !== "ok" ? "⚠️ " : ""}${esc(d.job)}</b> <span class="s">${esc(d.text)}</span></div><span class="st">${esc(d.label)}</span></div>`).join("")}</div>`;
   }
-  function history(visits) {
+  function history(visits, key) {
     if (!visits || !visits.length) return '<p class="small gap empty">Nothing logged yet.</p>';
-    const rows = visits.map(v => `<div class="visit"><div class="when num">${esc(when(v.date))}<br>${v.miles != null ? k(v.miles) + " mi" : ""}</div><div class="jobs">${(v.jobs || []).map(j => `<span>${esc(j.name)}${j.system ? `<i class="sys">${esc(j.system)}</i>` : ""}${j.parts ? `<i class="small"> · ${esc(j.parts)}</i>` : ""}</span>`).join("")}</div></div>`).join("");
-    return `<details class="hist"><summary><span>History</span><span class="small">${visits.length} visit${visits.length === 1 ? "" : "s"}</span></summary>${rows}</details>`;
+    const n = {}; let all = 0;
+    visits.forEach(v => (v.jobs || []).forEach(j => { all++; if (j.system) n[j.system] = (n[j.system] || 0) + 1; }));
+    const sys = Object.keys(n).sort(), chip = (s, label, count) => `<button type="button" class="chip" data-sys="${esc(s)}" aria-pressed="false">${esc(label)} <span class="num">${count}</span></button>`;
+    const chips = sys.length > 1 ? `<div class="chips" role="group" aria-label="Filter history by system">${chip("", "All", all)}${sys.map(s => chip(s, s, n[s])).join("")}</div>` : "";
+    const rows = visits.map(v => `<div class="visit"><div class="when num">${v.date ? esc(when(v.date)) + "<br>" : ""}${v.miles != null ? k(v.miles) + " mi" : ""}</div><div class="jobs">${(v.jobs || []).map(j => `<span data-sys="${esc(j.system || "")}">${esc(j.name)}${j.system ? `<i class="sys">${esc(j.system)}</i>` : ""}${j.work_type ? `<i class="wt">${esc(j.work_type)}</i>` : ""}${j.parts ? `<i class="small"> · ${esc(j.parts)}</i>` : ""}</span>`).join("")}</div></div>`).join("");
+    return `<details class="hist" data-hist="${esc(key)}"${hist[key] && hist[key].open ? " open" : ""}><summary><span>History</span><span class="small">${visits.length} visit${visits.length === 1 ? "" : "s"}</span></summary>${chips}${rows}</details>`;
+  }
+  function filterHist(d) {
+    const st = hist[d.dataset.hist] || {}, chips = [...d.querySelectorAll(".chip")];
+    const s = chips.some(b => b.dataset.sys === st.sys) ? st.sys : "";
+    chips.forEach(b => b.setAttribute("aria-pressed", b.dataset.sys === s));
+    d.querySelectorAll(".visit").forEach(v => {
+      let shown = 0;
+      v.querySelectorAll(".jobs > span").forEach(j => { j.hidden = !!s && j.dataset.sys !== s; if (!j.hidden) shown++; });
+      v.hidden = !!s && !shown;
+    });
   }
   function head(c, extra, key) {
-    const sub = [c.year, c.chassis ? c.chassis.toUpperCase() : ""].filter(Boolean).join(" · ");
+    const sub = [[c.year, c.model].filter(Boolean).join(" "), c.chassis ? c.chassis.toUpperCase() : "", c.tag].filter(Boolean).join(" · ");
     const f = !!folded[key];
     return `<div class="head"><div><b>${esc(c.name)}</b>${extra || ""}<div class="small">${esc(sub)}${c.odometer && c.odometer.date ? ` · odometer ${esc(when(c.odometer.date))}` : ""}</div></div><div class="hr">${drum(c.odometer && c.odometer.miles)}<button class="fold" data-fold="${esc(key)}" aria-expanded="${!f}" aria-label="${f ? "Expand" : "Minimize"} ${esc(c.name)}">${f ? "+" : "–"}</button></div></div>${f ? summary(c) : ""}`;
   }
   const wrapBody = (key, html) => folded[key] ? "" : `<div class="body">${html}</div>`;
-  function wireFold(root) { root.querySelectorAll("[data-fold]").forEach(b => b.onclick = () => fold(b.dataset.fold)); }
+  function wireFold(root) {
+    root.querySelectorAll("[data-fold]").forEach(b => b.onclick = () => fold(b.dataset.fold));
+    root.querySelectorAll("details[data-hist]").forEach(d => {
+      const key = d.dataset.hist, st = () => hist[key] || (hist[key] = {});
+      d.ontoggle = () => { st().open = d.open; };
+      d.querySelectorAll(".chip").forEach(b => b.onclick = () => { st().sys = b.dataset.sys; filterHist(d); });
+      filterHist(d);
+    });
+    if (window.GarageDiag) window.GarageDiag.mount(root);
+  }
+
+  // ---- deep links: #car-<id> (your card if you have one, else the public one), #bay-<id> (public) ----
+  let pubReady = false, meReady = false, hashDone = false;
+  function goHash() {
+    const m = /^#(car|bay)-(.+)$/.exec(location.hash);
+    if (!m || hashDone || !pubReady || !meReady) return;
+    let id; try { id = decodeURIComponent(m[2]); } catch (e) { return; }
+    hashDone = true;
+    const has = l => (l || []).some(c => String(c.id) === id);
+    const mine = m[1] === "car" && ME && ME.signed_in && ME.known && has(ME.cars);
+    if (!mine && !has(PUB)) return;
+    const key = (mine ? "me:" : "pub:") + id;
+    if (folded[key]) { folded[key] = false; saveFold(); mine ? renderMe() : loadPublic.render(); }
+    const el = document.getElementById((mine ? "car-" : "bay-") + id);
+    if (el) el.scrollIntoView({ block: "start" });
+  }
+  addEventListener("hashchange", () => { hashDone = false; goHash(); });
 
   // ---- public bays ----
   let PUB = [];
   loadPublic.render = () => {
-    $cars.innerHTML = PUB.length ? PUB.map(c => `<article class="card">${head(c, "", "pub:" + c.id)}${wrapBody("pub:" + c.id, dueRows(c.due) + history(c.visits))}</article>`).join("")
+    $cars.innerHTML = PUB.length ? PUB.map(c => `<article class="card" id="bay-${esc(c.id)}">${head(c, "", "pub:" + c.id)}${wrapBody("pub:" + c.id, dueRows(c.due) + history(c.visits, "pub:" + c.id) + diag(c))}</article>`).join("")
       : '<div class="card empty">No car is switched to public right now. The bays are full, the doors are just closed.</div>';
     wireFold($cars);
   };
@@ -58,6 +106,7 @@
     } catch (e) {
       $cars.innerHTML = '<div class="card empty">The garage bot isn\'t answering right now. Try again in a minute.</div>';
     }
+    pubReady = true; goHash();
   }
 
   // ---- your garage ----
@@ -108,9 +157,16 @@
     if (o === "odo") form += formOdo(c);
     if (o === "remove") form += `<div class="f"><p class="wide small">Remove ${esc(c.name)}? That deletes the car and every job logged on it (${(c.visits || []).length} visit${(c.visits || []).length === 1 ? "" : "s"}). No undo.</p><button class="btn bad wide" data-open="remove2" data-car="${esc(c.id)}">Yes, I want to remove it</button></div>`;
     if (o === "remove2") form += `<form class="f" data-act="remove" data-car="${esc(c.id)}" data-confirm="${esc(c.id)}">${field("sure", `Last check: type ${esc(c.id)} to confirm`, 'required autocomplete="off"', true)}<button class="btn bad wide" type="submit">Delete ${esc(c.name)} for good</button></form>`;
-    return `<article class="card" id="car-${esc(c.id)}">${head(c, pills + owner, "me:" + c.id)}${wrapBody("me:" + c.id, dueRows(c.due) + history(c.visits) + `<div class="acts">${acts}</div>` + form + `<div class="msg" data-msg="${esc(c.id)}"></div>`)}</article>`;
+    return `<article class="card" id="car-${esc(c.id)}">${head(c, pills + owner, "me:" + c.id)}${wrapBody("me:" + c.id, dueRows(c.due) + history(c.visits, "me:" + c.id) + (ME.admin && c.owner === ME.user.name ? diag(c) : "") + `<div class="acts">${acts}</div>` + form + `<div class="msg" data-msg="${esc(c.id)}"></div>`)}</article>`;
   }
+  // What is typed in a form survives a re-render (and a folded card) until the form is sent or closed.
+  const typed = {}, fkey = f => f.dataset.act + ":" + (f.dataset.car || "new"), named = f => [...f.elements].filter(e => e.name);
   function renderMe() {
+    $me.querySelectorAll("form[data-act]").forEach(f => { if (f.dataset.done) delete typed[fkey(f)]; else { const v = typed[fkey(f)] = {}; named(f).forEach(e => { v[e.name] = e.value; }); } });
+    drawMe();
+    $me.querySelectorAll("form[data-act]").forEach(f => { const v = typed[fkey(f)]; if (v) named(f).forEach(e => { if (v[e.name] != null) e.value = v[e.name]; }); });
+  }
+  function drawMe() {
     const failed = new URLSearchParams(location.search).get("signin") === "failed";
     if (!ME || !ME.signed_in) {
       $me.innerHTML = `<div class="card"><p class="small" style="margin-bottom:12px">Your cars, your due list, your friends' cars kept to themselves. Sign in to see yours.</p>${ME && ME.login === false ? '<p class="empty">Sign-in isn\'t switched on yet.</p>' : `<a class="big disc" href="auth/login">${DISC} Sign in with Discord</a>`}${failed ? '<p class="msg err">That sign-in didn\'t go through. Try again.</p>' : ""}</div>`;
@@ -141,10 +197,11 @@
   async function refresh() {
     try { const r = await fetch("api/me", { cache: "no-store" }); ME = r.ok ? await r.json() : null; } catch (e) { ME = null; }
     renderMe();
+    meReady = true; goHash();
   }
   function wire() {
     wireFold($me);
-    $me.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { const id = b.dataset.car; open[id] = open[id] === b.dataset.open ? null : b.dataset.open; renderMe(); });
+    $me.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { const id = b.dataset.car; open[id] = open[id] === b.dataset.open ? null : b.dataset.open; $me.querySelectorAll("form[data-car]").forEach(f => { if (f.dataset.car === id) f.dataset.done = "1"; }); renderMe(); });
     $me.querySelectorAll("button[data-act]").forEach(b => b.onclick = async () => {
       b.disabled = true;
       const body = { action: b.dataset.act, car: b.dataset.car };
@@ -159,11 +216,11 @@
       if (f.dataset.confirm && body.sure !== f.dataset.confirm) { say(f.dataset.car, `That's not "${f.dataset.confirm}". Nothing removed.`, false); return; }
       const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
       const r = await act(body, f.dataset.car || "new");
-      if (r) { if (f.dataset.car) open[f.dataset.car] = null; await refresh(); if (r.warning) say(f.dataset.car, r.warning, false); if (!f.dataset.car && r.car) say("new", r.car.status === "pending" ? `Added ${r.car.name}. Waiting for approval.` : `Added ${r.car.name}.`, true); loadPublic(); }
+      if (r) { f.dataset.done = "1"; if (f.dataset.car) open[f.dataset.car] = null; await refresh(); if (r.warning) say(f.dataset.car, r.warning, false); if (!f.dataset.car && r.car) say("new", r.car.status === "pending" ? `Added ${r.car.name}. Waiting for approval.` : `Added ${r.car.name}.`, true); loadPublic(); }
       else btn.disabled = false;
     });
     const lo = document.getElementById("logout");
-    if (lo) lo.onclick = async () => { await fetch("auth/logout", { method: "POST", headers: { "x-garage-web": "1" } }); refresh(); };
+    if (lo) lo.onclick = async () => { await fetch("auth/logout", { method: "POST", headers: { "x-garage-web": "1" } }); Object.keys(typed).forEach(x => delete typed[x]); $me.querySelectorAll("form[data-act]").forEach(f => { f.dataset.done = "1"; }); refresh(); };
   }
 
   loadPublic();
