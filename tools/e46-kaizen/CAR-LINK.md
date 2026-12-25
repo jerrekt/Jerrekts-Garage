@@ -52,7 +52,7 @@ Kaizen does steps 1 and 4 today. It will not write until reads are proven on the
 
 ## E46 330Ci (2001, MS43, K-line)
 
-Cable: K-line mode (pins 7 and 8 bridged). The BimmerGeeks cable needs its Double K-Line adapter; the black cable has not been tried on the car.
+Cable: K-line mode (pins 7 and 8 bridged). From the E46 research thread (2026-12-25): the BimmerGeeks cable is on COM11 and has the mode button, so button in and no Double K-Line adapter needed. Use `"port": "COM11"` for that cable; the black cable is COM4 and has not been tried on the car.
 
 ```json
 { "ecuPath": "C:/EDIABAS/Ecu", "interface": "kdcan", "options": { "port": "COM4", "baudRate": 9600, "timeoutMs": 5000 } }
@@ -66,6 +66,16 @@ Cable: K-line mode (pins 7 and 8 bridged). The BimmerGeeks cable needs its Doubl
 | Module file names | Engine: `D_MOTOR` (also `D_0012`, `D_0010`, `D_0013`, `D_0014`). Address-style groups exist for the rest (`D_0080` cluster, `D_00D0` light module, `D_ZKE_GM` body, `D_ABSKWP`, `D_0044`, `D_0056`, `D_0057`, `D_005B`, `D_00B0` ...). | read (DetectVehicleBmwBase.cs) |
 | Gearbox swap | BJ (2026-12-24): the manual swap was done by someone else and may only be missing the coding. P0600 could be leftover automatic gearbox coding; that is an inference from the E36 research thread, not checked. | reported / guess |
 | Vehicle order / VIN | Order: `D_0080` or `D_00D0`, job `C_FA_LESEN`. VIN: `D_0080` `AIF_FG_NR_LESEN`, `D_0010` `AIF_LESEN`, `EWS3` `FGNR_LESEN`. A 2001 car is usually coded by ZCS, not a vehicle order. | read / last sentence is a guess |
+
+From the E46 research thread (2026-12-25, web research only, not tried on the car; sources in project files `e46-kaizen/research/` and `data/diagnostics/e46.json`):
+
+- Engine computer file `MS430DS0` has no `FS_LESEN_DETAIL`; freeze-frame values (`F_UW1` to `F_UW5`) come inside `FS_LESEN`. Fault history is `FS_SHADOW_LESEN`.
+- `ECU_CONFIG`: `GE_VORHANDEN` / `EGS_VORHANDEN` = 1 means the engine computer still expects an automatic gearbox. Worth reading early on this manual-swapped car.
+- Useful reads: `STATUS_MESSWERTEBLOCK` (28 values in one read, so poll that and not 28 jobs), `STATUS_SYSTEMCHECK_LAUFUNRUHE` (roughness and misfires per cylinder), `KW_GEBER_FEHLER_LESEN` (missed cam and crank pulses), `STATUS_UBATT` (battery voltage).
+- Bridge today: the two `STATUS_` jobs above pass the read-only gate. `FS_SHADOW_LESEN`, `ECU_CONFIG` and `KW_GEBER_FEHLER_LESEN` are locked out until their names are seen in the real file's job list and they are added by name.
+- Codes on an MS43 built before 09/2001: P0600 is BMW 217, no gearbox message (a swap leftover). P1135, P1152, P1138, P1156 are BMW 25, 55, 79, 61, all oxygen sensor heater low voltage; all four together points at one lost feed. Codes need to be keyed by engine computer and build date, not P-code alone.
+- Soft top module is address 0x9C, file `D_009C`. A silent gearbox module (`D_0032`) is normal on this car.
+- Never code the airbag or soft top module. No sourced healthy limits were found for idle air flow, cam angles, roughness or knock, so limits stay starting points.
 
 ## E36 M3 (1997, S52, MS41.1)
 
