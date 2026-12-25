@@ -5,6 +5,16 @@
   "model": "328i M Sport",
   "updated": "2026-12-24",
   "tested_on_car": false,
+  "status": {
+    "confirmed_by_owner": [
+      "2013 328i M Sport (parts sites listing it as a 320i are wrong)"
+    ],
+    "web_research_only": [
+      "Connection, protocol, codes, normal values, recalls"
+    ],
+    "tried_on_car": [],
+    "next_step_at_car": "One read-only try with a K+DCAN cable (pins 7 and 8 not joined), then an ENET cable. Reading only."
+  },
   "ports": [
     {
       "name": "Dash 16-pin OBD-II, Ethernet pins",

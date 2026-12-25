@@ -1,10 +1,152 @@
 {
-  "_note": "Web research 2026-12-24, not tested on the car. Keywords are as forum lists give them; none is confirmed on a 2011 LCI 328i with halogen lights. Read each one in the car's own trace before changing it. No VINs here.",
+  "_note": "Web research 2026-12-24, not tested on a car. No code list yet. Module file names were read in EdiabasLib's source and not seen on the car. No VINs here. Web research 2026-12-24, not tested on the car. Keywords are as forum lists give them; none is confirmed on a 2011 LCI 328i with halogen lights. Read each one in the car's own trace before changing it. No VINs here.",
   "car": "e90",
   "year": 2011,
-  "model": "328i (N51)",
+  "model": "328i",
+  "engine": "N51",
   "updated": "2026-12-24",
   "tested_on_car": false,
+  "status": {
+    "confirmed_by_owner": [
+      "2011 328i, N51, US car",
+      "First coding job wanted: tire pressure warning off (car runs without pressure sensors)",
+      "Cable is a K+DCAN cable with a mode button"
+    ],
+    "web_research_only": [
+      "Module names and jobs",
+      "Tire warning method and its odds"
+    ],
+    "tried_on_car": [],
+    "next_step_at_car": "First read of every module, reading only"
+  },
+  "ports": [
+    {
+      "name": "Dash 16-pin OBD-II, D-CAN",
+      "reaches": [
+        "all modules (expected, not tested)"
+      ],
+      "note": "K+DCAN cable with pins 7 and 8 NOT joined: BimmerGeeks cable with its button out."
+    }
+  ],
+  "engine_computer": {
+    "name": "not read yet",
+    "protocol": "D-CAN",
+    "serial": "115200 8N1",
+    "group_file": "D_MOTOR",
+    "module_file_fit": "Run IDENT first; the group file picks the right one.",
+    "read_jobs": [
+      "IDENT",
+      "FS_LESEN"
+    ]
+  },
+  "modules": [
+    {
+      "name": "Engine computer",
+      "group_file": "D_MOTOR"
+    },
+    {
+      "name": "Car access (CAS)",
+      "group_file": "D_CAS"
+    },
+    {
+      "name": "Cluster",
+      "group_file": "D_KOMBI"
+    },
+    {
+      "name": "DSC",
+      "group_file": "D_DSC"
+    },
+    {
+      "name": "Airbag",
+      "group_file": "D_SIM"
+    },
+    {
+      "name": "Climate",
+      "group_file": "D_KLIMA"
+    },
+    {
+      "name": "Body module",
+      "group_file": "D_KBM"
+    },
+    {
+      "name": "Footwell and lights",
+      "candidate_files": [
+        "D_LM",
+        "FRM_87"
+      ]
+    },
+    {
+      "name": "Fuel pump",
+      "group_file": "D_EKP"
+    },
+    {
+      "name": "Tire pressure module",
+      "candidate_files": [],
+      "note": "File name not found; D_RDC is a guess."
+    }
+  ],
+  "vehicle_order": {
+    "job": "C_FA_LESEN",
+    "result": "FAHRZEUGAUFTRAG",
+    "ask_in_order": [
+      "D_CAS",
+      "D_LM",
+      "D_KBM"
+    ],
+    "format": "unknown: text options such as $2VB, or packed bytes"
+  },
+  "cable_voltage_is_fake": true,
+  "kaizen": {
+    "bridge_adds_dcan_framing": true,
+    "tested_against": "fake cable and simulated car only",
+    "first_read_confidence": "about 55%",
+    "fallback": "EdiabasLib EdiabasTest.exe",
+    "writes": false,
+    "bytelogger_supports_car": false
+  },
+  "coding_jobs": [
+    {
+      "name": "Tire pressure warning off",
+      "done": false,
+      "option_to_remove": "2VB",
+      "what_the_car_has": "From 9/09 build: a sensor at each valve, control module in the right rear wheel arch",
+      "method": [
+        "Take option 2VB out of the vehicle order",
+        "Write the order to the car access and footwell modules",
+        "Recode the cluster and the DSC",
+        "Unplug the wheel-arch module, fuse left in"
+      ],
+      "after": "The sensorless flat tire monitor takes over",
+      "reports_found": {
+        "success": "about 7",
+        "failure": "about 3",
+        "same_car": 0
+      },
+      "first_try_confidence": "about 60%",
+      "risks": [
+        "Recoding a module to defaults wipes earlier custom coding on it",
+        "A failed write can leave a module that does not answer",
+        "The sensorless monitor does not measure pressure and can miss all four tires going low together",
+        "US federal rule names businesses, not owners; state rules not checked"
+      ],
+      "order_of_work": [
+        "Read every module and the vehicle order with Kaizen (reading only)",
+        "Back up CAS, footwell module, cluster and DSC coding with BMW's own tool",
+        "Owner's OK, then code with BMW's own tool, battery on a charger",
+        "Read everything again with Kaizen and compare"
+      ]
+    }
+  ],
+  "codes": [],
+  "sources": [
+    "https://github.com/uholeschak/ediabaslib",
+    "https://www.bimmergeeks.net/support",
+    "https://static.nhtsa.gov/odi/tsbs/2014/MC-10148320-9999.pdf",
+    "https://m3post.com/beta/showthread?p=23074248",
+    "https://g42.bimmerpost.com/forums/showthread.php?p=31085399",
+    "https://g42.bimmerpost.com/forums/showthread.php?p=31492195",
+    "https://www.nhtsa.gov/interpretations/11-003978-tiajun09-std-138"
+  ],
   "tiers": {
     "1": "No coding, available now",
     "2": "Cluster (KOMBI), low risk",
@@ -309,7 +451,7 @@
     "Order of first writes: climate or radio, cluster, junction box, footwell module, car access. Leave DSC, airbag and engine computer alone.",
     "Turning bulb checks off also hides a real dead bulb. No source shows coding curing LED flicker caused by pulsed power."
   ],
-  "sources": [
+  "feature_sources": [
     "https://cdn.shopify.com/s/files/1/0520/9348/5236/files/E90_Code_List.pdf",
     "https://www.bmw-syndikat.de/bmwsyndikatforum/topic343934_Codierung_-_E9x_und_E8x_Codierung__Diagnose_und_Programmierung.html",
     "https://g42.bimmerpost.com/forums/showthread.php?p=13878007",
