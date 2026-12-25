@@ -1,0 +1,370 @@
+{
+  "_note": "Web research 2026-12-24, not tested on the car. Prices read 2026-12-24, before tax. status is 'suggested' unless the owner said it.",
+  "car": "e46",
+  "updated": "2026-12-24",
+  "tested_on_car": false,
+  "groups": [
+    {
+      "name": "1. Look and scan (no parts, no money)",
+      "items": [
+        {
+          "todo": "Read the build month off the door label and the tag on the gearbox",
+          "decides": "Decides the coding route (before or after 9/01) and which gearbox parts fit. A stock 330 5-speed is a ZF; the Getrag came on the 325",
+          "cost": "$0",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Thread a new M12x1.5 wheel bolt by hand into all 10 front holes; rock and spin each wheel",
+          "decides": "Tells stripped threads from a bad bolt or bearing. No driving on a damaged thread",
+          "cost": "$0",
+          "status": "hubs believed stripped (owner)",
+          "done": false
+        },
+        {
+          "todo": "Look over the engine-bay fuses, the old gearbox plug, reverse light splices, grounds and all four O2 plugs (crossed plugs?)",
+          "decides": "Photograph everything before touching it",
+          "cost": "$0",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "First scan: BimmerGeeks cable, button in, charger on. Save everything, clear nothing",
+          "decides": "Saved twice. The scan table below says where each code sends you",
+          "cost": "$0",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Idle in neutral and press the clutch",
+          "decides": "Shake changes: clutch or flywheel. No change: engine side, leave the gearbox in",
+          "cost": "$0",
+          "status": "suggested",
+          "done": false
+        }
+      ]
+    },
+    {
+      "name": "2. Wiring (meter and a 12 V test bulb)",
+      "items": [
+        {
+          "todo": "O2 heater feed: 12 V on the red/white wire at all four plugs, then load it with the bulb",
+          "decides": "Dead or dim at two or more: trace back to the splice, fuse (best guess F4, 30 A) and relay. Buy no O2 sensors",
+          "cost": "about $50 wire and fuses (allowance)",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Exhaust cam sensor: compare its plug readings with the intake cam plug, then watch the signal while turning the engine by hand",
+          "decides": "Feed or wire bad: repair it. Clean signal but the code returns: check cam timing. Sensor only if the signal is stuck",
+          "cost": "$134.81 only if the sensor fails",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Air flow meter: supply and ground first, then output (1 to 5 V range)",
+          "decides": "Fix the feed first. Meter only if supply is good and output is dead",
+          "cost": "$114.99 to $257.87 only if it fails",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Reverse light splice test: idle, select reverse, watch for a fuse or idle change",
+          "decides": "A change means the swap splice is on an engine feed: redo it",
+          "cost": "$0",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Starter lockout: must crank only with the clutch down",
+          "decides": "Cranks with the pedal up: fix before driving",
+          "cost": "$0 to $78.64 (clutch switch)",
+          "status": "suggested",
+          "done": false
+        }
+      ]
+    },
+    {
+      "name": "3. The money gate: engine and rear mounts",
+      "items": [
+        {
+          "todo": "Compression on all six, then leak-down on all six",
+          "decides": "Leakage 8% or less: keep. Over 15% into the crankcase, a scored bore, bearing knock or coolant bubbles: stop spending",
+          "cost": "$34.99 tester or borrow; leak-down tester $192.99 or a shop",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Rear subframe mounts: trunk side and underneath, rear left first",
+          "decides": "Any crack: no drifting until welded and plated. Over 20 mm or a torn mount: stop and price the repair",
+          "cost": "$0; plates $104.99 if welding",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Cooling pressure test and combustion-gas test",
+          "decides": "An overheat kills this engine. Leaks get fixed before any drifting",
+          "cost": "borrow tester",
+          "status": "suggested",
+          "done": false
+        }
+      ]
+    },
+    {
+      "name": "4. Make it run right",
+      "items": [
+        {
+          "todo": "Clear codes, cold start, rescan, log idle",
+          "decides": "Shows which faults are still live",
+          "cost": "$0",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Smoke test the intake; replace only what leaks",
+          "decides": "Boots $72.44, vent kit $181.02, only if they fail",
+          "cost": "$69.99 tester (needs a compressor)",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "One rough cylinder: move the coil, then plug, then injector",
+          "decides": "Buy the part the miss follows",
+          "cost": "coil $24.99; plugs $9.99 each",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Fuel pressure, only if lean under load",
+          "decides": "3.5 bar, plus or minus 0.2",
+          "cost": "borrow gauge; filter $84.24 if it fails",
+          "status": "suggested",
+          "done": false
+        }
+      ]
+    },
+    {
+      "name": "5. Hubs and speedometer (only what failed)",
+      "items": [
+        {
+          "todo": "Front hub and new collar nut on any side that failed the bolt test",
+          "decides": "Collar nut 290 Nm, then stake it. Studs do not fix stripped threads",
+          "cost": "$112.99 + $15.59 a side; socket $25",
+          "status": "hub fault believed (owner)",
+          "done": false
+        },
+        {
+          "todo": "Speedometer: cluster test 02 and 7.3, read all four wheel speeds, swap the rear sensors side to side",
+          "decides": "Buy a sensor only if the fault moves with it. Match number, length and plug colour to the old one",
+          "cost": "$32.99 to $69.99",
+          "status": "sensor believed needed (owner)",
+          "done": false
+        }
+      ]
+    },
+    {
+      "name": "6. Finish the swap in software (last, one step at a time)",
+      "items": [
+        {
+          "todo": "Read whether the engine computer still expects an automatic",
+          "decides": "If not, nothing to code there",
+          "cost": "$0",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Clear the learned gearbox variant, key off and on",
+          "decides": "P0600 gone and cog light right: stop",
+          "cost": "$0",
+          "status": "owner okays each write",
+          "done": false
+        },
+        {
+          "todo": "Only if still wrong: code the automatic out of the car order, then cluster, EWS, ABS",
+          "decides": "Back up every module first. Stop if any module refuses",
+          "cost": "$0",
+          "status": "owner okays each write",
+          "done": false
+        }
+      ]
+    },
+    {
+      "name": "7. Drift prep",
+      "items": [
+        {
+          "todo": "Test the factory pop-up roll bars and measure the helmet line with the top down",
+          "decides": "Decides whether a roll bar is needed. Then get the organizer's yes in writing",
+          "cost": "$0",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Cooling refresh if its age is unknown; power steering hoses only if leaking",
+          "decides": "Match manual or automatic parts first: this car began as an automatic",
+          "cost": "$139.99 + $117.99; $119.55",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Torn bushings; weld in mount plates while the rear is apart",
+          "decides": "",
+          "cost": "plates $104.99; bushings ?",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Coilovers",
+          "decides": "Kit not picked",
+          "cost": "$675 to $1,195; used cap $600",
+          "status": "needed (owner); kit open",
+          "done": false
+        },
+        {
+          "todo": "Alignment and tires",
+          "decides": "",
+          "cost": "?",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Helmet (SA2020), neck brace, extinguisher, battery clamp, tow points",
+          "decides": "",
+          "cost": "$329.95; ?; tow straps $109 each",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "First drift day, single runs; recheck mounts, bolts and leaks after",
+          "decides": "",
+          "cost": "about $180 a day seen",
+          "status": "suggested",
+          "done": false
+        }
+      ]
+    },
+    {
+      "name": "8. Engine bay strip",
+      "items": [
+        {
+          "todo": "Gearbox leftovers, engine-driven fan (with the manual-car electric fan in its place), A/C, washer tank, windshield box",
+          "decides": "Only once it runs right. The strip list has the detail",
+          "cost": "A/C gas recovery ?",
+          "status": "wanted (owner)",
+          "done": false
+        }
+      ]
+    },
+    {
+      "name": "9. Later",
+      "items": [
+        {
+          "todo": "Angle kit",
+          "decides": "Learn on stock lock first",
+          "cost": "from $663.38",
+          "status": "suggested",
+          "done": false
+        },
+        {
+          "todo": "Roll bar, buckets, harnesses",
+          "decides": "Must-do instead if the pop-up bars fail, or for tandem",
+          "cost": "bar $895.95 + $155 freight; rest ?",
+          "status": "buckets open",
+          "done": false
+        },
+        {
+          "todo": "Wheels, then flares, then paint",
+          "decides": "Flares after the angle kit, or they get cut twice",
+          "cost": "?",
+          "status": "widebody and DIY paint wanted (owner)",
+          "done": false
+        },
+        {
+          "todo": "Audio: find dead speakers first, then amp and speakers",
+          "decides": "Measure the door opening: 5-1/4 in may be the largest that fits",
+          "cost": "$0 to $259.91",
+          "status": "wanted, cheap (owner)",
+          "done": false
+        },
+        {
+          "todo": "Short shifter, hydraulic handbrake",
+          "decides": "",
+          "cost": "$168.81 to $344.49; $499.99",
+          "status": "shifter wanted (owner)",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "first_scan": [
+    {
+      "result": "Two or more O2 heater codes (P1135, P1152, P1138, P1156)",
+      "go_to": "Heater feed under load, splices, relay",
+      "do_not": "Buy O2 sensors"
+    },
+    {
+      "result": "P0365",
+      "go_to": "Cam sensor feed, ground, signal; then cam timing",
+      "do_not": "Buy another sensor (one was already fitted)"
+    },
+    {
+      "result": "P0102",
+      "go_to": "Its feed and ground, then signal",
+      "do_not": "Buy an air flow meter"
+    },
+    {
+      "result": "P0600 with BMW code 217",
+      "go_to": "Swap coding, last",
+      "do_not": "Chase it as the rough idle"
+    },
+    {
+      "result": "P0600 with other text, or cluster and ABS codes too",
+      "go_to": "Bus wiring at the old gearbox plug",
+      "do_not": "Code anything"
+    },
+    {
+      "result": "Misfire on one cylinder",
+      "go_to": "Coil, plug, injector swap; compression",
+      "do_not": "Buy six coils"
+    },
+    {
+      "result": "Lean at idle, better at 2,500 rpm",
+      "go_to": "Smoke test",
+      "do_not": "Buy O2 sensors"
+    },
+    {
+      "result": "Codes gone and it runs smooth",
+      "go_to": "Old faults: wiggle the looms at idle",
+      "do_not": ""
+    },
+    {
+      "result": "Codes gone and still rough",
+      "go_to": "Roughness per cylinder, compression, smoke",
+      "do_not": ""
+    },
+    {
+      "result": "Car will not talk",
+      "go_to": "Ignition on, 12 V at port pin 16, right COM port, other cable, insulate the loose gearbox plug",
+      "do_not": "Buy an engine computer: if it runs, it is alive"
+    }
+  ],
+  "budget_usd": {
+    "cap": 3000,
+    "cases": [
+      {
+        "case": "Wiring only",
+        "total": "$479.11",
+        "left": "$2,520.89"
+      },
+      {
+        "case": "Plus intake boots and vent kit",
+        "total": "$732.57",
+        "left": "$2,267.43"
+      },
+      {
+        "case": "Engine bad, used engine",
+        "total": "$1,877.93 before freight and gaskets",
+        "left": "$1,122.07"
+      }
+    ]
+  }
+}
