@@ -1,0 +1,325 @@
+{
+  "_note": "Web research 2026-12-24, not tested on the car. Keywords are as forum lists give them; none is confirmed on a 2011 LCI 328i with halogen lights. Read each one in the car's own trace before changing it. No VINs here.",
+  "car": "e90",
+  "year": 2011,
+  "model": "328i (N51)",
+  "updated": "2026-12-24",
+  "tested_on_car": false,
+  "tiers": {
+    "1": "No coding, available now",
+    "2": "Cluster (KOMBI), low risk",
+    "3": "Car access (CAS) and junction box, medium risk",
+    "4": "Footwell module (FRM), high module risk",
+    "5": "Only if the car has the hardware (not confirmed)"
+  },
+  "features": [
+    {
+      "tier": 1,
+      "name": "Live health screen: coolant in and out, thermostat duty, water pump actual vs target, oil temp and level, battery, fuel trims, rough running, Valvetronic, gearbox temp",
+      "module": "engine computer (MSV80), gearbox, DSC",
+      "keyword": "read only",
+      "needs": "",
+      "risk": "none",
+      "sources": "public job reference"
+    },
+    {
+      "tier": 1,
+      "name": "Hidden cluster menu: coolant temp (07), speed (08), voltage (09)",
+      "module": "cluster",
+      "keyword": "no coding: hold trip reset 10 s; test 19 unlocks the rest",
+      "needs": "",
+      "risk": "none",
+      "sources": "BMW E90 training doc"
+    },
+    {
+      "tier": 1,
+      "name": "Battery history: state of health, charge over 5 days, parasitic draw, last battery registrations",
+      "module": "engine computer",
+      "keyword": "read only",
+      "needs": "",
+      "risk": "none",
+      "sources": "public job reference"
+    },
+    {
+      "tier": 1,
+      "name": "Lamp faults and short-circuit counters (check before LED bulbs and before any footwell module write)",
+      "module": "footwell module (FRM)",
+      "keyword": "read only",
+      "needs": "",
+      "risk": "none",
+      "sources": "public job reference"
+    },
+    {
+      "tier": 1,
+      "name": "Coding backup and before/after compare",
+      "module": "all",
+      "keyword": "read only",
+      "needs": "BMW's data files on the laptop",
+      "risk": "none",
+      "sources": ""
+    },
+    {
+      "tier": 2,
+      "name": "Digital speed in the cluster",
+      "module": "KOMBI",
+      "keyword": "BC_DIGITAL_V = aktiv",
+      "needs": "",
+      "risk": "low",
+      "sources": "2"
+    },
+    {
+      "tier": 2,
+      "name": "Cruise set speed stays shown",
+      "module": "KOMBI",
+      "keyword": "TEMPOMAT_SETZ_ANZ_DAUER wert_01 to wert_02",
+      "needs": "cruise",
+      "risk": "low",
+      "sources": "1"
+    },
+    {
+      "tier": 2,
+      "name": "Instant MPG as a number",
+      "module": "KOMBI",
+      "keyword": "DIGITAL_KVA",
+      "needs": "",
+      "risk": "low",
+      "sources": "1"
+    },
+    {
+      "tier": 2,
+      "name": "Key-in-slot chime",
+      "module": "KOMBI",
+      "keyword": "CC_ZUENDSCHLUESSEL, ZUENDSCHLUESSEL_WARNUNG (values not given)",
+      "needs": "",
+      "risk": "low",
+      "sources": "1 to 2"
+    },
+    {
+      "tier": 2,
+      "name": "Cluster backlight on in daytime",
+      "module": "KOMBI",
+      "keyword": "M_TAG_SKALENBELEUCHTUNG = aktiv",
+      "needs": "",
+      "risk": "low",
+      "sources": "1"
+    },
+    {
+      "tier": 3,
+      "name": "Close windows and sunroof by holding lock on the fob",
+      "module": "CAS",
+      "keyword": "KOMFORTSCHLIESSUNG_FB = aktiv",
+      "needs": "",
+      "risk": "medium",
+      "sources": "3"
+    },
+    {
+      "tier": 3,
+      "name": "Unlock when the key is removed",
+      "module": "CAS",
+      "keyword": "ER_KEYOUT_AUTOVR",
+      "needs": "",
+      "risk": "medium",
+      "sources": "2"
+    },
+    {
+      "tier": 3,
+      "name": "Auto-lock at about 16 km/h",
+      "module": "CAS",
+      "keyword": "VERRIEGEL_XKM/H_OHNE_NR, VERRIEGELN_XKM/H_SENDER_1..4",
+      "needs": "",
+      "risk": "medium",
+      "sources": "1"
+    },
+    {
+      "tier": 3,
+      "name": "Re-lock after 2 min if no door opened",
+      "module": "CAS",
+      "keyword": "VER_AUT_X_MIN_OHNE_NR, VER_AUT_X_MIN_SENDER_1..4",
+      "needs": "",
+      "risk": "medium",
+      "sources": "1"
+    },
+    {
+      "tier": 3,
+      "name": "Driver door first on unlock",
+      "module": "CAS",
+      "keyword": "ZV_SELEKTIV, SEL_ZV_SENDER_1..4",
+      "needs": "",
+      "risk": "medium",
+      "sources": "1"
+    },
+    {
+      "tier": 3,
+      "name": "Wipers finish the sweep after ignition off",
+      "module": "JBBF",
+      "keyword": "ZYCLUS_VOLLEND_KLR_AUS",
+      "needs": "",
+      "risk": "medium",
+      "sources": "1"
+    },
+    {
+      "tier": 4,
+      "name": "LED low and high beam: cold bulb check off",
+      "module": "FRM",
+      "keyword": "KALTUEBERWACHUNG_AL, KALTUEBERWACHUNG_FL = nicht_aktiv",
+      "needs": "",
+      "risk": "high",
+      "sources": "1"
+    },
+    {
+      "tier": 4,
+      "name": "LED low and high beam: warm bulb check off",
+      "module": "FRM",
+      "keyword": "WARMUEBERWACHUNG_AL, _AL_L, _FL = nicht_aktiv",
+      "needs": "",
+      "risk": "high",
+      "sources": "1"
+    },
+    {
+      "tier": 4,
+      "name": "Welcome lights",
+      "module": "FRM",
+      "keyword": "WL_AL, WL_FL, WL_SL_1, WL_NSW, WL_KZL (hart_einschalten with LEDs, never soft_einschalten)",
+      "needs": "",
+      "risk": "high",
+      "sources": "1"
+    },
+    {
+      "tier": 4,
+      "name": "Follow-me-home time",
+      "module": "FRM",
+      "keyword": "HEIMLEUCHTEN wert_01 40 s to wert_04 240 s; HEIMLEUCHTEN_ENABLE",
+      "needs": "",
+      "risk": "high",
+      "sources": "2"
+    },
+    {
+      "tier": 4,
+      "name": "One-touch blink count",
+      "module": "FRM",
+      "keyword": "MIND_ANZ_ZYKL_TIPP_BLK (count per value not sourced)",
+      "needs": "",
+      "risk": "high",
+      "sources": "2"
+    },
+    {
+      "tier": 4,
+      "name": "Flash on lock and unlock",
+      "module": "FRM",
+      "keyword": "QUITT_BLK_SICHERN, QUITT_BLK_ENTSICHERN = aktiv",
+      "needs": "",
+      "risk": "high",
+      "sources": "1"
+    },
+    {
+      "tier": 4,
+      "name": "Fob trunk button turns on low beams",
+      "module": "FRM",
+      "keyword": "HEIMLEUCHTEN_FUNKSCHL = aktiv",
+      "needs": "2010 or newer",
+      "risk": "high",
+      "sources": "1"
+    },
+    {
+      "tier": 4,
+      "name": "Brake lights flash under hard braking",
+      "module": "FRM",
+      "keyword": "BREMSL_FKT_MIT_BFD (failed on a 2009 E90)",
+      "needs": "",
+      "risk": "high",
+      "sources": "4, mixed"
+    },
+    {
+      "tier": 5,
+      "name": "AUTO does not switch the AC on",
+      "module": "IHKA",
+      "keyword": "KLIMA_MIT_AUTO_0, _1, _2, _10/15 = nicht_aktiv",
+      "needs": "auto climate",
+      "risk": "low",
+      "sources": "1"
+    },
+    {
+      "tier": 5,
+      "name": "Mirrors fold on lock",
+      "module": "FRM",
+      "keyword": "SPIEGEL_KOMFORT_EINKLAPP, ASP_KOMFORT_EINKLAPP (reports of coded but not working)",
+      "needs": "power-fold mirrors",
+      "risk": "high",
+      "sources": "3"
+    },
+    {
+      "tier": 5,
+      "name": "Sunroof closes in rain",
+      "module": "FZD",
+      "keyword": "REGENSCHLIESSEN, REGENSCHLIESSENTILT",
+      "needs": "sunroof and rain sensor",
+      "risk": "medium",
+      "sources": "2"
+    },
+    {
+      "tier": 5,
+      "name": "Start-up disclaimer off",
+      "module": "CIC or CCC",
+      "keyword": "LEGAL_DISCLAIMER_TIME to kein_ld (CIC); LEGAL_DISCL (CCC)",
+      "needs": "iDrive",
+      "risk": "low",
+      "sources": "1"
+    },
+    {
+      "tier": 5,
+      "name": "Fogs as cornering lights; fogs stay on with high beam",
+      "module": "FRM",
+      "keyword": "ABBIEGELICHT_MIT_NSW; FL_UND_NSW_NICHT_GLEICHZ = nicht_aktiv",
+      "needs": "fog lights",
+      "risk": "high",
+      "sources": "1"
+    },
+    {
+      "tier": 5,
+      "name": "Lock and unlock beep",
+      "module": "DWA",
+      "keyword": "QUIT_AKUST_SCHAERF, QUIT_AKUST_ENTSCH",
+      "needs": "factory alarm",
+      "risk": "medium",
+      "sources": "2"
+    }
+  ],
+  "skip": [
+    "Seatbelt chimes (airbag module)",
+    "Oil level warnings (no dipstick)",
+    "DSC fault gong",
+    "Video in motion",
+    "Brake-function cruise by coding (no working coding-only method found)",
+    "Speed correction"
+  ],
+  "not_found": [
+    "Comfort open from the fob",
+    "AC or recirculation memory",
+    "Mirror dip in reverse",
+    "Windows after ignition off",
+    "Oil temperature display",
+    "Tails as turn signals",
+    "Misfire counters and knock retard as live values"
+  ],
+  "rules": [
+    "Do the tire warning job first: it default-codes four modules and a default coding wipes hand edits in that module.",
+    "Before any footwell module write: fix and clear lamp short-circuit faults, charger on, engine off, ignition on, laptop on mains.",
+    "Save the vehicle order and the module's coding first, with a copy off the laptop.",
+    "One module, one keyword at a time; write, read back, compare. Never run the all-modules default job.",
+    "Order of first writes: climate or radio, cluster, junction box, footwell module, car access. Leave DSC, airbag and engine computer alone.",
+    "Turning bulb checks off also hides a real dead bulb. No source shows coding curing LED flicker caused by pulsed power."
+  ],
+  "sources": [
+    "https://cdn.shopify.com/s/files/1/0520/9348/5236/files/E90_Code_List.pdf",
+    "https://www.bmw-syndikat.de/bmwsyndikatforum/topic343934_Codierung_-_E9x_und_E8x_Codierung__Diagnose_und_Programmierung.html",
+    "https://g42.bimmerpost.com/forums/showthread.php?p=13878007",
+    "https://www.bmwfaq.org/threads/bmw-coding-serie-3.610553/post-11944827",
+    "https://g42.bimmerpost.com/forums/showthread.php?p=28511879",
+    "https://static.nhtsa.gov/odi/tsbs/2026/MC-11031570-0001.pdf",
+    "https://www.e90post.com/forums/showthread.php?p=32589289",
+    "https://ia600902.us.archive.org/26/items/BMWTechnicalTrainingDocuments/ST502%20E90%20Complete%20Vehicle/07_E90%20Driver%20Info%20Systems.pdf",
+    "https://github.com/emdzej/ediabasx-docs-sgbd/blob/main/docs/sgbd/MSV80.md",
+    "https://raw.githubusercontent.com/emdzej/ncsx/main/docs/STATUS.md",
+    "https://bimmercode.app/faq/"
+  ]
+}
