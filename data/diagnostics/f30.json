@@ -2,6 +2,7 @@
   "_note": "Web research 2026-12-24, not tested on a car. Partial code list. Meanings are paraphrased; check_first lines are suggestions. No VINs here.",
   "car": "f30",
   "year": 2013,
+  "model": "328i M Sport",
   "updated": "2026-12-24",
   "tested_on_car": false,
   "ports": [
