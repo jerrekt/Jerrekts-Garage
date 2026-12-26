@@ -13,12 +13,13 @@ How to read faults, log data and change settings on the four cars, from one lapt
 | E46 330Ci | [e46.md](e46.md) | [`e46.json`](../../data/diagnostics/e46.json) |
 | E90 328i | [e90.md](e90.md) | [`e90.json`](../../data/diagnostics/e90.json) |
 | F30 328i | [f30.md](f30.md) | [`f30.json`](../../data/diagnostics/f30.json) |
+| F30 settings worth changing | [f30-coding.md](f30-coding.md) | [`f30-coding.json`](../../data/diagnostics/f30-coding.json) |
 
 ## The four cars at a glance
 | | E36 M3 | E46 330Ci | E90 328i | F30 328i |
 |---|---|---|---|---|
 | Socket | Dash 16-pin (engine computer); under-hood 20-pin with an adapter (the rest) | Dash 16-pin | Dash 16-pin | Dash 16-pin |
-| Cable | K+DCAN in K-line mode | K+DCAN in K-line mode | K+DCAN in D-CAN mode | ENET; one read-only try with K+DCAN is unproven |
+| Cable | K+DCAN in K-line mode | K+DCAN in K-line mode | K+DCAN in D-CAN mode | ENET; K+DCAN likely reads it, unproven |
 | Protocol | DS2, K-line | DS2, K-line | D-CAN | Ethernet (HSFZ) |
 | Engine computer | Replacement unit, version unknown; read its identity first | MS43 expected, not read | MSV80 by research, not read | MEVD17.2 by research, not read |
 | First job at the car | Meter the 20-pin adapter, then an identity read only | First scan: save everything, clear nothing | Read every module and the vehicle order, then the tire warning job | One read-only try; check recalls by VIN |
