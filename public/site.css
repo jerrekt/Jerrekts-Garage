@@ -36,9 +36,9 @@ h2{font-size:24px;font-weight:800;font-stretch:75%;margin:36px 0 12px}
 .row .bar{align-self:stretch;border-radius:2px;background:var(--unk)}.row.overdue .bar{background:var(--over)}.row.soon .bar{background:var(--soon)}.row.ok .bar{background:var(--ok)}
 .row b{font-weight:600}.row .s{font-size:13px;color:var(--muted)}
 .st{font-weight:700;font-size:13px;color:var(--unk)}.overdue .st{color:var(--over)}.soon .st{color:var(--soon)}.ok .st{color:var(--ok)}
-.hist{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
-.hist summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}.hist summary::-webkit-details-marker{display:none}
-.hist summary::after{content:"+";color:var(--gold);font-weight:800}.hist[open] summary::after{content:"–"}
+.hist{margin-top:4px;border-top:1px solid var(--line)}.rows+.hist{margin-top:6px}
+.hist summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}.hist summary>span:first-child{margin-right:auto}.hist summary::-webkit-details-marker{display:none}
+.hist summary::after{content:"+";color:var(--gold);font-weight:800;width:14px;text-align:center}.hist[open] summary::after{content:"–"}
 .visit{display:grid;grid-template-columns:86px 1fr;gap:4px 12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 .visit .when{color:var(--muted);font-size:13px;line-height:1.35}
 .visit .jobs span{display:block}.visit .sys{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-left:6px}
@@ -58,7 +58,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:40px 18px 50p
 .me-head b{font-size:18px}
 .link{background:none;border:0;color:var(--gold);cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
 .pill.pending{border-color:var(--soon);color:var(--soon)}.pill.rejected{border-color:var(--over);color:var(--over)}.pill.pub{border-color:var(--ok);color:var(--ok)}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hist+.acts,[data-diag]+.acts{margin-top:4px;border-top:1px solid var(--line);padding-top:12px}
 .btn{font:inherit;font-size:14px;font-weight:700;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 12px;cursor:pointer}
 .btn.gold{background:var(--gold);color:#1a1405;border-color:var(--gold)}.btn.ok{border-color:var(--ok);color:var(--ok)}.btn.bad{border-color:var(--over);color:var(--over)}
 .btn[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
@@ -73,5 +73,29 @@ form.f .btn{min-height:46px}
 .acts .rm{margin-left:auto;align-self:center;color:var(--muted);font-size:13px;text-decoration:none;padding:6px 2px}
 .acts .rm:hover{color:var(--over);text-decoration:underline}
 .hr{display:flex;align-items:center;gap:8px}
-.fold{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--gold);font-weight:800;font-size:20px;line-height:1;cursor:pointer;flex:none}
+.fold{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--gold);font-weight:800;font-size:20px;line-height:1;cursor:pointer;flex:none}
 .sum{margin-top:10px;font-size:13px;color:var(--muted)}.sum .st{font-size:13px}
+
+/* page-ui */
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 12px}
+.chip{font:inherit;font-size:13px;font-weight:600;min-height:32px;background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:4px 11px;cursor:pointer}
+.chip span{font-weight:400;margin-left:2px}
+.chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.visit[hidden],.visit .jobs span[hidden]{display:none}
+.visit .wt{color:var(--muted);font-size:12px;font-style:normal;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.card[id]{scroll-margin-top:12px}
+
+/* design review: touch sizes, phone header, wide screens */
+.me-head .link{padding:12px 0;margin:-12px 0}
+.acts .rm{padding:12px 2px}
+.visit .when{padding-top:2px}
+@media(max-width:420px){
+  .head{position:relative}.head>div:first-child{padding-right:52px;min-height:44px}
+  .fold{position:absolute;top:0;right:0;width:44px;height:44px}
+  .chips{gap:8px}.chip{min-height:40px;padding:4px 13px}
+  .btn{min-height:44px}
+}
+@media(min-width:1100px){.wrap{max-width:820px}}
+.acts{align-items:center}
+.faq details,.faq details:first-child{padding:0}.faq summary{padding:11px 0}.faq p{margin-top:0;padding-bottom:12px}
+.st.overdue{color:var(--over)}.st.soon{color:var(--soon)}.st.ok{color:var(--ok)}

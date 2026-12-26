@@ -1,0 +1,9 @@
+{
+  "_note": "Year and model for Jerrekt's own cars, keyed by chassis. Shown in each car's header. No VINs or plates here.",
+  "cars": {
+    "e36": {"year": 1997, "model": "M3"},
+    "e46": {"year": 2001, "model": "330Ci", "tag": "drift"},
+    "e90": {"year": 2011, "model": "328i"},
+    "f30": {"year": 2013, "model": "328i M Sport"}
+  }
+}
