@@ -14,6 +14,12 @@ function cable(car,o={}){ const f={writes:[],q:[]}; f.write=async d=>{ const b=A
     A.deepEqual(by(0x72).codes.map(x=>x.code),['A8AB','A8AD']); A.equal(by(0x72).codes[0].state,'stored, not there right now'); A.deepEqual(by(0x12).codes.map(x=>x.code+x.state),['4A5Estored and there right now','4A6Estored and there right now','480Astored, not there right now']);
     A.equal(by(0x40).codes.length,4); A.deepEqual(by(0x60).codes,[]); A.equal(by(0x18).kind,'silent'); A(out.join('\n').includes('RESULT: 8 of 9 modules gave their fault list, 10 faults')); A(out.join('\n').includes('9CBB (light short circuit) is not stored')); A(out[0].startsWith('72')); }
   { const c=cable(()=>sum([0x85,0xF1,0x72,0x58,0x01,0x9C,0xBB,0x61])), r=await F.askOne(c,0x72,T); A.equal(r.codes[0].code,'9CBB'); A(/9CBB IS STORED/.test(F.summarize([r]).join())); }
+  // BJ's own car, first full read, 2026-12-27: names, states and the clean copy
+  { const CAR={0x72:h('9DF1725809A8AE64A8AF64A8B624A8B124A8C424A8A864A8AB64A8AA64A8A9643B'),0x60:h('A0F160580AA55460A55920931A21A3AE20A3B220A55020A3BD20A3B620E10724E104209D'),0x29:h('8EF1295804D35A24D35824D359245DEC205D'),0x12:h('85F11258012EF4989B'),0x18:h('85F1185801578E612D'),0x40:h('82F14058000B'),0x00:h('82F1005800CB'),0x01:h('8EF1015804C9442093D224C9472493C32440'),0x78:h('82F178580043')};
+    const out=[], rs=await F.run(cable(a=>CAR[a]),F.ORDER,{timing:T,pauseMs:0,say:l=>out.push(l)}), txt=out.join('\n'), all=rs.flatMap(r=>r.codes);
+    A(txt.includes('RESULT: 9 of 9 modules gave their fault list, 29 faults')); A(all.every(c=>c.name),'every code has a name'); A(!/not stored  /.test(txt));
+    A.equal(all.find(c=>c.code==='2EF4').state,'on the list, its test has not finished'); A(/2EF4 .*asks for a warning light/.test(txt)); A.equal(all.filter(c=>/there right now$/.test(c.state)&&!/not there/.test(c.state)).length,8);
+    const scan=F.scanOf(rs,new Date(2026,11,27,11,32)); A.equal(scan.date+' '+scan.time,'2026-12-27 11:32'); A.equal(scan.modules.length,9); A(!/raw|port|COM|Users/.test(JSON.stringify(scan))); }
   // "wait" first, a refusal, a bad count, a wrong checksum, nothing at all, an answer on the second try
   const wait=sum([0x83,0xF1,0x29,0x7F,0x18,0x78]);
   A.deepEqual((await F.askOne(cable(()=>[...wait,...REC[0x29]]),0x29,T)).codes,[]);

@@ -403,6 +403,18 @@
           "type": "corrective"
         }
       ]
+    },
+    {
+      "date": "2026-12-27",
+      "miles": null,
+      "raw": "Read with Jerrekt's Tuning 2026-12-27 11:32: 29 codes from 9 of 9 modules, 8 there right now. Nothing cleared or coded. Headlights, high beams and fogs all light; aftermarket headlight housings, LED bulbs, so those six codes look like false bulb-out alarms. Battery 12.1 V, later 12.3 V, charger connected.",
+      "jobs": [
+        {
+          "name": "Fault codes read, all modules (29 codes)",
+          "system": "electrical",
+          "type": "diagnostic"
+        }
+      ]
     }
   ]
 }

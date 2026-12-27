@@ -10,19 +10,16 @@
 // that exact shape; anything else is refused.
 //
 // The request and the shape of the answer (58, number of codes, then two code bytes and a status byte each) are
-// taken from a recording of a real E90 in EdiabasLib (BmwDeepObd/Xml/E90/obd.sim). Run on BJ's car: not yet.
+// taken from a recording of a real E90 in EdiabasLib (BmwDeepObd/Xml/E90/obd.sim). First run on the car 2026-12-27: all 9 modules answered.
 
 const fs=require('fs'), path=require('path');
 const {checksum,transact}=require('./bmwfast.js');
-const P=require('./probe.js');
+const P=require('./probe.js'), {lookup}=require('./e90codes.js');
+const GARAGE='https://jerrekts-garage.adsuaracloud.com/#car-e90';
 const TESTER=P.TESTER, TIMING={stdMs:2000,endMs:20,nr78Ms:3000,nr78Retries:5};
 
 // Footwell module first: it is the one we want to know about, in case the run is cut short.
 const ORDER=[0x72,0x60,0x29,0x12,0x18,0x40,0x00,0x01,0x78];
-
-// Names for codes met so far. From web sources, not BMW's own list, so they are shown as "likely".
-const NAMES={'9CBB':'short circuit on a light or its wiring (BMW bulletin SIB 61 10 26)','A8A8':'high beam, left','A8A9':'high beam, right','A8AA':'low beam, left','A8AB':'low beam, right','A8B1':'turn signal, front right',
-  '2EF4':'thermostat, mechanical','2A16':'fuel tank ventilation','2AAC':'DISA valve (intake)'};
 
 function buildRequest(addr){ if(!P.isAddress(addr)) throw new Error('Faults: the address must be one module, 00 to FF (hex), and not F1, DF or EF'); return [0x84,addr,TESTER,0x18,0x02,0xFF,0xFF]; }
 
@@ -35,8 +32,10 @@ function guarded(tr,addr){
     purge:async()=>{ if(tr.purge) await tr.purge(); }};
 }
 
-// Standard KWP2000 meaning of the storage bits. BMW's own reading may differ, so the raw byte is shown too.
-const stateOf=s=>['not stored','stored, not there right now','comes and goes','stored and there right now'][(s>>5)&3];
+// Status byte of an E-series module: bit 6 = there right now, bit 5 = stored, bit 7 = asks for a warning light.
+// With neither 5 nor 6 set the module still lists the code, so it is never called "not stored" (engine code 2EF4,
+// status 98, 2026-12-27). Bit 4 = test not finished comes from the KWP2000 standard, not checked against BMW's list.
+const stateOf=s=>s&0x40?(s&0x20?'stored and there right now':'there right now'):s&0x20?'stored, not there right now':s&0x10?'on the list, its test has not finished':'on the list, not marked as stored';
 
 // A fault answer telegram as {kind, codes}. kind: 'codes', 'refused' or 'odd'.
 function readAnswer(tel,addr){
@@ -45,7 +44,7 @@ function readAnswer(tel,addr){
   if(data[0]===0x7F) return {kind:'refused',why:P.REFUSAL_REASONS[data[2]]||'reason '+P.hex2(data[2]||0),codes:[]};
   if(data[0]!==0x58) return {kind:'odd',why:'it is not a fault list',codes:[]};
   if(data.length!==2+data[1]*3) return {kind:'odd',why:'it says '+data[1]+' codes but has '+(data.length-2)+' bytes of them',codes:[]};
-  const codes=[]; for(let i=0;i<data[1];i++){ const [a,b,s]=data.slice(2+i*3,5+i*3), code=P.hex2(a)+P.hex2(b); codes.push({code,status:s,state:stateOf(s),name:NAMES[code]||null}); }
+  const codes=[]; for(let i=0;i<data[1];i++){ const [a,b,s]=data.slice(2+i*3,5+i*3), code=P.hex2(a)+P.hex2(b); codes.push({code,status:s,state:stateOf(s),light:!!(s&0x80),name:(lookup(P.hex2(addr),code)||{}).name||null}); }
   return {kind:'codes',codes};
 }
 
@@ -61,7 +60,7 @@ async function askOne(transport,addr,timing){
 function describe(r){
   const L=[P.hex2(r.addr)+'  '+r.label];
   if(r.kind==='codes'){ if(!r.codes.length) L.push('    No faults stored.');
-    for(const c of r.codes) L.push('    '+c.code+'  '+c.state+'  (status '+P.hex2(c.status)+')'+(c.name?'  likely: '+c.name:'')); }
+    for(const c of r.codes) L.push('    '+c.code+'  '+c.state+(c.light?', asks for a warning light':'')+'  (status '+P.hex2(c.status)+')'+(c.name?'  likely: '+c.name:'')); }
   else if(r.kind==='refused') L.push('    Answered, but did not give its list: '+r.why+'.');
   else if(r.kind==='silent') L.push('    No answer.');
   else L.push('    An answer we could not read: '+r.why+'.');
@@ -78,6 +77,11 @@ function summarize(results){
   return L;
 }
 
+// The clean copy for the garage and the vault: only these fields. No port, path, raw bytes or VIN.
+function scanOf(results,when){ const d=when, p=n=>String(n).padStart(2,'0');
+  return {car:'e90',kind:'fault read',date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:p(d.getHours())+':'+p(d.getMinutes()),read_only:true,
+    modules:results.map(r=>({address:P.hex2(r.addr),name:r.label,answered:r.kind==='codes',codes:r.codes.map(c=>({code:c.code,status:P.hex2(c.status),state:c.state,light:c.light,meaning:c.name}))}))}; }
+
 async function run(transport,addrs,opts){ const o=opts||{}, say=o.say||(()=>{}), results=[];
   for(const a of addrs){ const r=await askOne(transport,a,o.timing); results.push(r); describe(r).forEach(l=>say(l)); say(''); if(o.pauseMs!==0) await new Promise(ok=>setTimeout(ok,o.pauseMs||150)); }
   summarize(results).forEach(l=>say(l)); return results; }
@@ -93,10 +97,11 @@ async function main(argv){
   let tr=null, code=1;
   try{ try{ tr=await P.openSerial(o.port,say); }catch(e){ say(P.explainOpenError(e,o.port)); return 2; }
     say(P.describeLines(await tr.lines())); say('');
-    const addrs=argv.includes('--addr')?[o.addr]:ORDER, results=await run(tr,addrs,{say}); code=results.some(r=>r.kind==='codes')?0:1; }
+    const addrs=argv.includes('--addr')?[o.addr]:ORDER, results=await run(tr,addrs,{say}); if(file&&results.some(r=>r.kind==='codes')) try{ fs.writeFileSync(file.replace(/\.txt$/,'.scan.json'),JSON.stringify(scanOf(results,started),null,1)+'\n'); }catch(e){}
+    say(''); say("This car in Jerrekt's Garage: "+GARAGE); code=results.some(r=>r.kind==='codes')?0:1; }
   catch(e){ say('Stopped: '+(e&&e.message||e)); code=2; }
   finally{ if(tr) await tr.close(); if(file) console.log('\nSaved to '+file); }
   return code;
 }
-module.exports={ORDER,NAMES,buildRequest,guarded,readAnswer,askOne,describe,summarize,run};
+module.exports={ORDER,stateOf,scanOf,buildRequest,guarded,readAnswer,askOne,describe,summarize,run};
 if(require.main===module) main(process.argv.slice(2)).then(c=>process.exit(c),e=>{ console.log('Stopped: '+(e&&e.message||e)); process.exit(2); });
