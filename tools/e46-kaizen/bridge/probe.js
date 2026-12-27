@@ -204,6 +204,12 @@ async function runProbe(transport,addrs,opts){
   return results;
 }
 
+// One line on whether the cable senses the car's power. A hint only: not every cable wires this up.
+function describeLines(s){
+  if(!s) return 'Car power sensed by the cable: could not be read.';
+  return 'Car power sensed by the cable: '+(s.dsr?'yes':'no (plug not seated, no 12 V at the port, ignition off, or this cable does not report it)')+'. Lines: DSR '+(s.dsr?1:0)+', CTS '+(s.cts?1:0)+', DCD '+(s.dcd?1:0)+'.';
+}
+
 // ---- command line ------------------------------------------------------------------------------
 
 const USAGE=[
@@ -290,6 +296,8 @@ async function openSerial(portName,say){
       throw new Error('serial read timed out');
     },
     purge:async()=>{ buffer=[]; await new Promise(ok=>port.flush(()=>ok())); buffer=[]; },
+    // Input lines of the cable. EdiabasLib reads "ignition on" from DSR on wired cables.
+    lines:()=>new Promise(ok=>{ const t=setTimeout(()=>ok(null),1000); port.get((e,s)=>{ clearTimeout(t); ok(e?null:s); }); }),
     close:()=>new Promise(ok=>{ const t=setTimeout(ok,1000); if(!port.isOpen){ clearTimeout(t); return ok(); } port.close(()=>{ clearTimeout(t); ok(); }); }),
   };
   await sleep(200); await tr.purge(); // let the cable settle, then throw away anything it said while waking up
@@ -314,6 +322,7 @@ async function main(argv){
     say('');
     try{ tr=await openSerial(o.port,say); }
     catch(e){ say('NO ANSWER: '+explainOpenError(e,o.port)); return 2; }
+    say(describeLines(await tr.lines())); say('');
     const results=await runProbe(tr,addrs,{say});
     code=results.some(r=>r.talks)?0:1;
   }catch(e){ say('The probe stopped: '+(e&&e.message||e)); code=2; }
@@ -333,7 +342,7 @@ async function main(argv){
 }
 
 module.exports={TESTER,SERVICE,OPTION,BAUD,TIMING,ALL_ADDRESSES,ADDRESS_NOTE,CHECKLIST,USAGE,
-  buildRequest,assertIsTheOneRequest,guardedTransport,asciiRuns,classifyReply,probeOne,describeResult,summarize,runProbe,
+  buildRequest,assertIsTheOneRequest,guardedTransport,asciiRuns,classifyReply,probeOne,describeResult,describeLines,summarize,runProbe,
   parseArgs,explainOpenError,logFileName,logText,portLines,hex,telLength};
 
 if(require.main===module) main(process.argv.slice(2)).then(code=>process.exit(code),e=>{ console.log('The probe stopped: '+(e&&e.message||e)); process.exit(2); });

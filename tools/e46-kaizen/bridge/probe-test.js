@@ -124,6 +124,7 @@ const refusal=(addr,code)=>withSum([0x83,0xF1,addr,0x7F,0x1A,code]);
   { const s=P.summarize([{addr:0x12,label:'engine computer',talks:false,echoed:false,verdict:'silent'}]).join('\n'); A(/^NO ANSWER: nothing answered on 1 address\./.test(s)); A(/did not even repeat/.test(s)); }
   { const s=P.summarize([{addr:0x12,label:'engine computer',talks:false,echoed:true,verdict:'garbled'}]).join('\n'); A(/^NO ANSWER/.test(s)); A(/garbled/.test(s)); }
   A.equal(P.summarize([{addr:0x12,label:'engine computer',talks:true,echoed:true,verdict:'refused'}])[0],'CABLE AND CAR TALK: 1 of 1 address answered (12 engine computer).');
+  A.match(P.describeLines({dsr:true,cts:false,dcd:false}),/cable: yes\. Lines: DSR 1, CTS 0, DCD 0/); A.match(P.describeLines({dsr:false}),/cable: no /); A.match(P.describeLines(null),/could not be read/);
   { const f=fakeCable(a=>ident(a)), results=await P.runProbe(f,[0x12],{timing:FAST}); A.equal(results.length,1); A.equal(results[0].talks,true); }   // works with no "say"
 
   // ---- the command line
