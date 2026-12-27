@@ -1,5 +1,5 @@
 {
-  "_note": "Web research 2026-12-24, not tested on a car. No code list yet. Module file names were read in EdiabasLib's source and not seen on the car. No VINs here. Web research 2026-12-24, not tested on the car. Keywords are as forum lists give them; none is confirmed on a 2011 LCI 328i with halogen lights. Read each one in the car's own trace before changing it. No VINs here.",
+  "_note": "Fault codes were read on the car on 2026-12-27, reading only. Code meanings are likely, not confirmed. Everything about coding is still web research and not tried on the car.",
   "car": "e90",
   "year": 2011,
   "model": "328i",
@@ -13,19 +13,22 @@
       "Cable is a K+DCAN cable with a mode button"
     ],
     "web_research_only": [
-      "Module names and jobs",
-      "Tire warning method and its odds"
+      "Tire warning method and its odds",
+      "Code meanings (matched by module type)"
     ],
-    "tried_on_car": [],
-    "next_step_at_car": "First read of every module, reading only"
+    "tried_on_car": [
+      "2026-12-27: black K+DCAN cable, 115200 baud, D-CAN; all 9 modules asked gave their fault list",
+      "2026-12-27: nothing cleared, coded or written"
+    ],
+    "next_step_at_car": "Check every brake light, fit the thermostat, then read again"
   },
   "ports": [
     {
       "name": "Dash 16-pin OBD-II, D-CAN",
       "reaches": [
-        "all modules (expected, not tested)"
+        "9 modules answered on 2026-12-27"
       ],
-      "note": "K+DCAN cable with pins 7 and 8 NOT joined: BimmerGeeks cable with its button out."
+      "note": "K+DCAN cable with pins 7 and 8 NOT joined. Worked with the black cable; the BimmerGeeks cable (button out) is not proven yet."
     }
   ],
   "engine_computer": {
@@ -42,38 +45,59 @@
   "modules": [
     {
       "name": "Engine computer",
-      "group_file": "D_MOTOR"
+      "group_file": "D_MOTOR",
+      "address": "12",
+      "answered": "2026-12-27"
+    },
+    {
+      "name": "Gearbox (automatic)",
+      "address": "18",
+      "answered": "2026-12-27"
     },
     {
       "name": "Car access (CAS)",
-      "group_file": "D_CAS"
+      "group_file": "D_CAS",
+      "address": "40",
+      "answered": "2026-12-27"
     },
     {
       "name": "Cluster",
-      "group_file": "D_KOMBI"
+      "group_file": "D_KOMBI",
+      "address": "60",
+      "answered": "2026-12-27"
     },
     {
       "name": "DSC",
-      "group_file": "D_DSC"
+      "group_file": "D_DSC",
+      "address": "29",
+      "answered": "2026-12-27"
     },
     {
       "name": "Airbag",
-      "group_file": "D_SIM"
+      "group_file": "D_SIM",
+      "address": "01",
+      "answered": "2026-12-27"
     },
     {
       "name": "Climate",
-      "group_file": "D_KLIMA"
+      "group_file": "D_KLIMA",
+      "address": "78",
+      "answered": "2026-12-27"
     },
     {
       "name": "Body module",
-      "group_file": "D_KBM"
+      "group_file": "D_KBM",
+      "address": "00",
+      "answered": "2026-12-27"
     },
     {
       "name": "Footwell and lights",
       "candidate_files": [
         "D_LM",
         "FRM_87"
-      ]
+      ],
+      "address": "72",
+      "answered": "2026-12-27"
     },
     {
       "name": "Fuel pump",
@@ -98,8 +122,7 @@
   "cable_voltage_is_fake": true,
   "kaizen": {
     "bridge_adds_dcan_framing": true,
-    "tested_against": "fake cable and simulated car only",
-    "first_read_confidence": "about 55%",
+    "tested_against": "the car, for identity and fault codes (2026-12-27); live values only on a simulated car",
     "fallback": "EdiabasLib EdiabasTest.exe",
     "writes": false,
     "bytelogger_supports_car": false
@@ -143,7 +166,7 @@
       "meaning": "Likely: fog light, left",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). See if the fog light works",
+      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
       "status": "64",
       "seen": "2026-12-27"
     },
@@ -152,7 +175,7 @@
       "meaning": "Likely: fog light, right",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). See if the fog light works",
+      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
       "status": "64",
       "seen": "2026-12-27"
     },
@@ -161,7 +184,7 @@
       "meaning": "Likely: brake light, left",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored, not there right now (2026-12-27, status 24). Have someone press the pedal and look",
+      "check_first": "Stored, not there right now (2026-12-27, status 24). Have someone press the pedal and look. Bulbs and outer light replaced; probably left over from the old ones",
       "status": "24",
       "seen": "2026-12-27"
     },
@@ -179,7 +202,7 @@
       "meaning": "Likely: brake light, right (second one on US cars)",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored, not there right now (2026-12-27, status 24). Have someone press the pedal and look",
+      "check_first": "Stored, not there right now (2026-12-27, status 24). Have someone press the pedal and look. Bulbs and outer light replaced; probably left over from the old ones",
       "status": "24",
       "seen": "2026-12-27"
     },
@@ -188,7 +211,7 @@
       "meaning": "Likely: high beam, left",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works",
+      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
       "status": "64",
       "seen": "2026-12-27"
     },
@@ -197,7 +220,7 @@
       "meaning": "Likely: low beam, right",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works",
+      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
       "status": "64",
       "seen": "2026-12-27"
     },
@@ -206,7 +229,7 @@
       "meaning": "Likely: low beam, left",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works",
+      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
       "status": "64",
       "seen": "2026-12-27"
     },
@@ -215,7 +238,7 @@
       "meaning": "Likely: high beam, right",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works",
+      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
       "status": "64",
       "seen": "2026-12-27"
     },

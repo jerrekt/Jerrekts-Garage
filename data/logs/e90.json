@@ -11,7 +11,10 @@
       "Cooling job open (2026-12-11): pressure test first, replace leaking hoses, then thermostat 11537549476 with new bolts and BMW coolant. Water pump 11517632426 skipped, still runs.",
       "Known issue (2026-12-13): rotors warped for a while; deferred until the next pad job. Last rotors and pads at about 114k (2020-12).",
       "Known issue (2026-12-13): upper radiator hose area leaking a lot (hose CRP-CHR0406R, FCP order 2025-01-08, lifetime warranty). Whether the hose or a connection leaks is not checked.",
-      "Coding features and live data to read: docs/diagnostics/e90.md."
+      "Coding features and live data to read: docs/diagnostics/e90.md.",
+      "To do (2026-12-27): inner tail lights; bulbs and outer assembly are done on both sides. Codes A8B6 and A8C4 (brake lights) are stored but not there now, probably from the old bulbs. Check that every brake light works.",
+      "Aftermarket headlight housings with LED bulbs; fog lights are LED. All of them light (owner, 2026-12-27), so codes A8A8 to A8AB, A8AE and A8AF look like false bulb-out alarms.",
+      "Footwell module (lights and windows) was bench repaired by mail, more than once (owner, 2026-12-26; dates not given). On 2026-12-27 it answered normally and had no light short circuit code (9CBB)."
     ],
     "plans": {
       "Oil change": {
@@ -400,6 +403,18 @@
         {
           "name": "Radiator replaced",
           "system": "cooling",
+          "type": "corrective"
+        }
+      ]
+    },
+    {
+      "date": null,
+      "miles": null,
+      "raw": "brake light bulbs and outer tail light assembly replaced, both sides, OEM type; inner tail lights not done yet (owner, 2026-12-27; date and miles not given)",
+      "jobs": [
+        {
+          "name": "Brake light bulbs and outer tail light assembly replaced, both sides",
+          "system": "electrical",
           "type": "corrective"
         }
       ]
