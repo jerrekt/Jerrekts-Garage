@@ -11,7 +11,7 @@
       "Cooling job open (2026-12-11): pressure test first, replace leaking hoses, then thermostat 11537549476 with new bolts and BMW coolant. Water pump 11517632426 skipped, still runs.",
       "Known issue (2026-12-13): rotors warped for a while; deferred until the next pad job. Last rotors and pads at about 114k (2020-12).",
       "Known issue (2026-12-13): upper radiator hose area leaking a lot (hose CRP-CHR0406R, FCP order 2025-01-08, lifetime warranty). Whether the hose or a connection leaks is not checked.",
-      "Roof box: Thule Motion XT Alpine, 55 lb empty. BMW roof limit is 165 lb (75 kg) including bars and box (2007 328i manual), so about 95 lb of cargo. Bar weight (11 to 15 lb) is an estimate.",
+      "Roof box: Thule Motion XT Alpine, 55 lb empty, on Thule WingBars. BMW roof limit is 165 lb (75 kg) including bars and box (2007 328i manual), so just under 100 lb of cargo. Assumes the WingBar Evo 118 set, about 10.4 lb with feet.",
       "Coding features and live data to read: docs/diagnostics/e90.md."
     ],
     "plans": {
