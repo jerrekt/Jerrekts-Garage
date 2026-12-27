@@ -74,6 +74,8 @@ class Config:
     @property
     def kits_path(self): return env("GARAGE_KITS_PATH")         # JSON file of job kits (FCP links)
     @property
+    def cars_path(self): return env("GARAGE_CARS_PATH")         # year/model of the owner's cars; default ../data/cars.json
+    @property
     def site_token(self): return env("GARAGE_SITE_TOKEN")       # secret that signs the site's session cookies
     @property
     def client_id(self): return env("DISCORD_CLIENT_ID")        # Discord OAuth2 (sign in on the site)
@@ -118,16 +120,31 @@ def parse_miles(v) -> int:
     return m
 
 
+def parse_year(v) -> int | None:
+    if v in (None, ""):
+        return None
+    try:
+        y = int(str(v).strip())
+    except ValueError:
+        raise HTTPException(400, "Year must be a number, like 2008.")
+    if not 1900 <= y <= 2100:
+        raise HTTPException(400, "Year out of range.")
+    return y
+
+
 def parse_date(v) -> str:
-    """Accept YYYY-MM-DD or YYYY-MM; today when empty."""
+    """Accept YYYY-MM-DD or YYYY-MM; today when empty. Stored zero-padded so dates sort as text."""
     v = clean(v, 10)
     if not v:
         return date.today().isoformat()
-    for fmt in ("%Y-%m-%d", "%Y-%m"):
+    for fmt, n in (("%Y-%m-%d", 10), ("%Y-%m", 7)):
         try:
-            return datetime.strptime(v, fmt).date().isoformat() if fmt == "%Y-%m-%d" else v
+            d = datetime.strptime(v, fmt).date()
         except ValueError:
-            pass
+            continue
+        if d > date.today() + timedelta(days=1):  # a day of slack for time zones
+            raise HTTPException(400, "Date can't be in the future.")
+        return d.isoformat()[:n]
     raise HTTPException(400, "Date must be YYYY-MM-DD or YYYY-MM.")
 
 
@@ -245,6 +262,7 @@ def add_car(who: Who, name: str, chassis: str = "", year=None, miles=None, via="
     name = clean(name, 60)
     if not name:
         raise HTTPException(400, "Give the car a name, like 2008 Civic Si.")
+    chassis, year = clean(chassis, 20), parse_year(year)
     base = slug(chassis or name)
     with _db_lock, db() as con:
         # Someone not on the allow list may have one car waiting for approval, not a pile.
@@ -257,7 +275,7 @@ def add_car(who: Who, name: str, chassis: str = "", year=None, miles=None, via="
         status = "active" if who.is_admin else "pending"
         now = time.time()
         con.execute("INSERT INTO cars(id, owner_id, owner_name, name, chassis, year, status, public, created_at) VALUES(?,?,?,?,?,?,?,0,?)",
-                    (cid, who.id, who.name, name, clean(chassis, 20), int(year) if year else None, status, now))
+                    (cid, who.id, who.name, name, chassis, year, status, now))
         for job, match, mi, mo, safe in DEFAULT_PLANS:
             con.execute("INSERT OR IGNORE INTO plans(car_id, job, match, miles, months, safety) VALUES(?,?,?,?,?,?)",
                         (cid, job, match, mi, mo, safe))
@@ -299,6 +317,17 @@ def current_miles(con, car_id: str):
     return (r["miles"], r["on_date"]) if r else (None, None)
 
 
+def miles_as_of(con, car_id: str, d: str):
+    """Best known mileage for work dated d with no reading given: the current one, unless a
+    dated reading after d exists; then the highest dated reading up to d (None if there is none)."""
+    later = con.execute("SELECT 1 FROM odometer WHERE car_id=? AND on_date!='' AND substr(on_date,1,length(?))>? LIMIT 1",
+                        (car_id, d, d)).fetchone()
+    if not later:
+        return current_miles(con, car_id)[0]
+    return con.execute("SELECT MAX(miles) FROM odometer WHERE car_id=? AND on_date!='' AND substr(on_date,1,length(?))<=?",
+                       (car_id, d, d)).fetchone()[0]
+
+
 def log_odo(who: Who, car_id: str, miles, on_date="", via="discord") -> dict:
     m = parse_miles(miles)
     d = parse_date(on_date)
@@ -324,14 +353,15 @@ def log_work(who: Who, car_id: str, job: str, miles=None, on_date="", work_type=
     d = parse_date(on_date)
     with _db_lock, db() as con:
         car = get_car(con, car_id, who)
-        m = parse_miles(miles) if miles not in (None, "") else current_miles(con, car["id"])[0]
+        given = miles not in (None, "")
+        m = parse_miles(miles) if given else miles_as_of(con, car["id"], d)
         now = time.time()
         cur = con.execute("INSERT INTO visits(car_id, on_date, miles, raw, created_by, via, at) VALUES(?,?,?,?,?,?,?)",
                           (car["id"], d, m, job, who.name, via, now))
         vid = cur.lastrowid
         con.execute("INSERT INTO jobs(visit_id, name, system, work_type, parts) VALUES(?,?,?,?,?)",
                     (vid, job, system, work_type or None, clean(parts, 300)))
-        if m is not None:
+        if given:  # only a reading the person typed is a reading
             con.execute("INSERT INTO odometer(car_id, miles, on_date, source, at) VALUES(?,?,?,?,?)",
                         (car["id"], m, d, "log", now))
         audit(con, car["id"], who.name, via, "log", f"{job} @ {m}")
@@ -357,7 +387,7 @@ def guess_system(job: str) -> str:
 
 def _d(s) -> date | None:
     try:
-        s = s[:10] if len(s) > 7 else s + "-01"
+        s = s[:10] if len(s) > 7 else s + ("-01" if len(s) > 4 else "-01-01")  # YYYY-MM, or just YYYY
         return datetime.strptime(s, "%Y-%m-%d").date()
     except (ValueError, TypeError):
         return None
@@ -372,6 +402,7 @@ def pace(con, car_id: str, today: date | None = None) -> dict | None:
             if (d := _d(r["on_date"]))]
     if len(rows) < 2:
         return None
+    rows.sort(key=lambda r: (r[1], r[0]), reverse=True)  # same miles twice: the later date is the latest reading
     last_d, last_m = rows[0]
     cands = [(d, m) for d, m in rows[1:] if d < last_d and (last_d - d).days >= 30 and last_m - m >= 200 and (last_d - d).days <= 730]
     if not cands:
@@ -382,6 +413,12 @@ def pace(con, car_id: str, today: date | None = None) -> dict | None:
             "stale_days": (today - last_d).days}
 
 
+# Where a visit sits in the car's history, for sorting: its miles, or with none, the highest
+# dated odometer reading up to its date. So a recent visit without miles is not sorted as the oldest.
+VISIT_MILES = """COALESCE(v.miles, (SELECT MAX(o.miles) FROM odometer o WHERE o.car_id=v.car_id AND o.on_date!='' AND v.on_date!=''
+    AND substr(o.on_date,1,length(v.on_date))<=v.on_date), -1)"""
+
+
 def due_list(con, car_id: str, today: date | None = None) -> list[dict]:
     today = today or date.today()
     miles_now, _ = current_miles(con, car_id)
@@ -390,7 +427,7 @@ def due_list(con, car_id: str, today: date | None = None) -> list[dict]:
     out = []
     for p in plans:
         last = con.execute("""SELECT v.on_date, v.miles FROM jobs j JOIN visits v ON v.id=j.visit_id
-            WHERE v.car_id=? AND lower(j.name) LIKE ? ORDER BY v.miles DESC, v.at DESC LIMIT 1""",
+            WHERE v.car_id=? AND lower(j.name) LIKE ? ORDER BY """ + VISIT_MILES + """ DESC, v.on_date DESC, v.at DESC LIMIT 1""",
                            (car_id, f"%{p['match']}%")).fetchone()
         item = {"job": p["job"], "miles": p["miles"], "months": p["months"], "safety": bool(p["safety"])}
         if last is None:
@@ -403,9 +440,15 @@ def due_list(con, car_id: str, today: date | None = None) -> list[dict]:
             worst = min(worst, left / p["miles"])
             parts.append(f"{abs(left):,} mi {'over' if left < 0 else 'left'}")
             if left > 0 and pc and pc["miles_per_day"] > 0:
-                eta, by_pace = today + timedelta(days=round(left / pc["miles_per_day"])), True
+                try:
+                    eta, by_pace = today + timedelta(days=round(left / pc["miles_per_day"])), True
+                except OverflowError:  # past year 9999: no estimate
+                    pass
         if p["months"] and last["on_date"] and (ld := _d(last["on_date"])):
-            dd = ld + timedelta(days=round(p["months"] * 30.44))
+            try:
+                dd = ld + timedelta(days=round(p["months"] * 30.44))
+            except OverflowError:
+                dd = date.max
             days = (dd - today).days
             worst = min(worst, days / (p["months"] * 30.44))
             parts.append(f"{abs(days) // 30} months over" if days < 0 else f"by {dd.strftime('%b %Y')}")
@@ -427,22 +470,67 @@ def due_list(con, car_id: str, today: date | None = None) -> list[dict]:
 
 
 def next_due_for(con, car_id: str, job: str) -> str:
+    # the plan this job counts toward, matched the same way due_list finds the last visit
+    hits = {p["job"] for p in con.execute("SELECT job, match FROM plans WHERE car_id=?", (car_id,)) if p["match"] in job.lower()}
     for d in due_list(con, car_id):
-        if d["status"] != "unknown" and d["job"].lower().split()[0] in job.lower():
+        if d["status"] != "unknown" and d["job"] in hits:
             return d["text"]
     return ""
 
 
+# ---------- car facts (year and model of the owner's cars, read-only JSON) ----------
+
+_cars = {"data": None, "at": 0.0}
+
+
+def load_cars() -> dict:
+    """data/cars.json: {"cars": {"<chassis>": {"year": int, "model": str, "tag"?: str}}}.
+    Read at most once a minute. A missing or broken file means no facts, never an error."""
+    if _cars["data"] is not None and time.time() - _cars["at"] < 60:
+        return _cars["data"]
+    path = CFG.cars_path or str(Path(__file__).resolve().parent.parent / "data" / "cars.json")
+    try:
+        cars = json.loads(Path(path).read_text())["cars"]
+        _cars["data"] = {str(k).strip().lower(): v for k, v in cars.items() if isinstance(v, dict)}
+    except Exception as e:
+        log.warning("cars load failed: %s", e)
+        if _cars["data"] is None:
+            _cars["data"] = {}
+    _cars["at"] = time.time()  # also after a failure: try again in a minute, not on every request
+    return _cars["data"]
+
+
+def car_facts(car) -> dict:
+    """Year, model and tag from cars.json, for the admin's own cars only: a friend's car
+    with the same chassis must never pick these up."""
+    if not CFG.admin_id or car["owner_id"] != CFG.admin_id:
+        return {}
+    f = load_cars().get((car["chassis"] or "").strip().lower())
+    if not f:
+        return {}
+    out = {}
+    if isinstance(f.get("year"), int) and not isinstance(f.get("year"), bool):
+        out["year"] = f["year"]
+    for k, limit in (("model", 60), ("tag", 30)):
+        if isinstance(f.get(k), str) and clean(f[k], limit):
+            out[k] = clean(f[k], limit)
+    return out
+
+
 def car_dict(con, car) -> dict:
     miles, on_date = current_miles(con, car["id"])
-    return {"id": car["id"], "name": car["name"], "chassis": car["chassis"], "year": car["year"],
-            "owner": car["owner_name"], "status": car["status"], "public": bool(car["public"]),
-            "odometer": {"miles": miles, "date": on_date}}
+    facts = car_facts(car)
+    d = {"id": car["id"], "name": car["name"], "chassis": car["chassis"],
+         "year": car["year"] if car["year"] is not None else facts.get("year")}
+    d.update({k: facts[k] for k in ("model", "tag") if k in facts})
+    d.update({"owner": car["owner_name"], "status": car["status"], "public": bool(car["public"]),
+              "odometer": {"miles": miles, "date": on_date}})
+    return d
 
 
 def car_full(con, car) -> dict:
     d = car_dict(con, car)
-    visits = con.execute("SELECT * FROM visits WHERE car_id=? ORDER BY miles DESC, on_date DESC, id DESC", (car["id"],)).fetchall()
+    visits = con.execute("SELECT v.* FROM visits v WHERE v.car_id=? ORDER BY " + VISIT_MILES + " DESC, v.on_date DESC, v.id DESC", (car["id"],)).fetchall()
     out = []
     for v in visits:
         jobs = con.execute("SELECT name, system, work_type, parts FROM jobs WHERE visit_id=?", (v["id"],)).fetchall()
@@ -554,7 +642,10 @@ def set_cookie(resp: Response, name: str, value: str, max_age: int):
 
 
 def session(request: Request) -> dict | None:
-    return _verify(request.cookies.get(SESSION_COOKIE, ""))
+    # Only a token that carries a Discord id is a session. The sign-in state cookie is signed
+    # with the same secret and anyone can get one from /auth/login; it must not pass as signed in.
+    sess = _verify(request.cookies.get(SESSION_COOKIE, ""))
+    return sess if sess and str(sess.get("uid", "")).isdigit() else None
 
 
 def web_user(request: Request) -> Who:
@@ -594,7 +685,8 @@ def auth_login():
 @app.get("/auth/callback")
 async def auth_callback(request: Request, code: str = "", state: str = "", error: str = ""):
     st = _verify(request.cookies.get(STATE_COOKIE, ""))
-    if error or not code or not st or not hmac.compare_digest(st.get("s", ""), state):
+    want = str(st.get("s") or "") if st else ""
+    if error or not code or not want or not hmac.compare_digest(want.encode(), state.encode()):
         return RedirectResponse("/?signin=failed", status_code=302)
     if LIMITS.over("oauth", 60, 600):
         raise HTTPException(429, "Too many sign-ins right now.")

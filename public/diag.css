@@ -1,0 +1,37 @@
+/* diagnostics fold-out inside a car card (public/diag.js). Outer fold-out reuses .hist. */
+[data-diag]:empty{display:none}
+.dg{font-size:14px;line-height:1.45;overflow-wrap:anywhere;min-width:0}
+.dg code{font-size:12px;padding:0 5px;border-radius:5px}
+.dg-note{color:var(--muted);font-size:13px;margin:0 0 10px}
+.dg-warn{border-left:4px solid var(--soon);border-radius:2px;padding:2px 0 2px 12px;margin:0 0 12px;display:grid;gap:6px}
+.dg-warn b{display:block;color:var(--soon);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.dg-chips{display:flex;flex-wrap:wrap;gap:4px}.dg-chips code{max-width:100%}
+.dg-warn .dg-chips{margin-top:2px}
+.dg-s{border-top:1px solid var(--line)}.dg-s[open]{padding-bottom:10px}
+.dg-s>summary{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;min-height:40px}
+.dg-s>summary>span:first-child{margin-right:auto}
+.dg-n{font-weight:400;letter-spacing:0}
+.dg-s>summary::after,.diag[open] .dg-s:not([open])>summary::after{content:"+"}.diag .dg-s[open]>summary::after{content:"–"}
+.dg-b{padding-top:0}
+.dg-kv{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:4px 12px;align-items:baseline}
+.dg-k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.dg-v{min-width:0}.dg-k.wide,.dg-v.wide{grid-column:1/-1}.dg-v.wide{padding-left:12px;border-left:1px solid var(--line);margin-bottom:2px}
+.dg-v .dg-kv{grid-template-columns:fit-content(60%) minmax(0,1fr);gap:2px 10px}.dg-v .dg-k{text-transform:none;letter-spacing:0;font-size:13px}
+.dg-i{padding:6px 0}.dg-i+.dg-i{border-top:1px solid var(--line)}.dg-i b{font-weight:600}
+.dg-m{font-size:13px;color:var(--muted)}
+.dg-f{display:inline-block;margin-right:14px}.dg-f.blk{display:block;margin-right:0}
+.dg-f i,.dg-cf i{font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-right:3px}
+.dg-f code,.dg-v{color:var(--text)}
+.dg-h{color:var(--muted);font-size:12px;font-weight:700;margin-top:8px}.dg-h:first-child{margin-top:0}
+.dg-ul{list-style:none}.dg-ul li{padding:3px 0}.dg-src li{font-size:13px}
+.dg-q{display:block;width:100%;min-height:44px;font:inherit;font-size:16px;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 12px;margin-bottom:4px}
+.dg-q::placeholder{color:var(--muted)}
+.dg-codes.all{max-height:440px;overflow-y:auto;overscroll-behavior:contain}
+.dg-c{display:grid;grid-template-columns:62px 1fr;gap:0 12px;padding:7px 0;border-top:1px solid var(--line)}.dg-codes>.dg-c:first-child{border-top:0}
+.dg-c b{font-weight:600}
+.dg-cc b{display:block;font-weight:700}.dg-cc span{display:block;font-size:12px;color:var(--muted)}
+.dg-sys{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-left:6px;white-space:nowrap}
+.dg-cf{font-size:13px;color:var(--muted)}
+.dg-cnt,.dg-none{font-size:12px;color:var(--muted);padding:2px 0}
+.dg-more{display:block;margin-top:4px;padding:12px 0;min-height:44px}
+@media(max-width:420px){.dg-s>summary{min-height:44px}.dg-kv{grid-template-columns:fit-content(36%) minmax(0,1fr)}}
