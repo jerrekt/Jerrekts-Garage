@@ -58,6 +58,15 @@ Not done. Nothing has been coded on this car. The plan and its risks are in the 
 
 Kaizen does steps 1 and 4 today. It will not write until reads are proven on the car.
 
+### Light warnings off, low beam voltage up (LED H7 bulbs)
+
+Wanted, not done. Web research only (2026-12-26), nothing tried on the car. The vault note has the sources.
+
+- Bulb warnings: footwell module, cold and warm checks for the low beam (`KALTUEBERWACHUNG_AL`, `WARMUEBERWACHUNG_AL`). This hides the warning; it does not fix a short.
+- Voltage: `PWM_AL`, values not found. It may add little on LED bulbs that regulate their own current.
+- First read `STATUS_LAMPEN_DEFEKTE` and `STATUS_LAMPEN_KURZSCHLUSS_COUNTER` (both allowed by the read-only gate). The footwell module can switch a lamp output off for good after repeated shorts.
+- Goes last, in the same footwell module session as the tire job, because the tire job's default coding wipes hand edits.
+
 ## E46 330Ci (2001, MS43, K-line)
 
 Cable: K-line mode (pins 7 and 8 bridged). From the E46 research thread (2026-12-25): the BimmerGeeks cable is on COM11 and has the mode button, so button in and no Double K-Line adapter needed. Use `"port": "COM11"` for that cable; the black cable is COM4 and has not been tried on the car.
