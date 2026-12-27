@@ -81,6 +81,7 @@
       + sub(s, "ports", "How to connect", "", list(d.ports))
       + sub(s, "ecu", "Engine computer", "", ecHtml)
       + sub(s, "codes", "Fault codes", codes.length, codes.length ? `<input class="dg-q" type="search" placeholder="Filter by code or meaning" aria-label="Filter fault codes" autocomplete="off" spellcheck="false" value="${esc(s.q)}"><div class="dg-codes${s.all || s.q.trim() ? " all" : ""}">${codesHtml(s, codes)}</div>` : "")
+      + sub(s, "scans", "Car reads", arr(d.scans).length, arr(d.scans).slice().reverse().map(x => isObj(x) ? `<div class="dg-i"><b>${esc(text(x.at || ""))}</b><div class="dg-m"><span class="dg-f">${esc(text(x.result || ""))}</span></div></div>` : "").join(""))
       + sub(s, "modules", "Modules", arr(d.modules).length, list(d.modules))
       + sub(s, "settings", "Normal for an N20", "", isObj(d.kaizen_settings) ? kv(d.kaizen_settings) : "")
       + sub(s, "strip", "Engine bay: what can come out", "", strip)

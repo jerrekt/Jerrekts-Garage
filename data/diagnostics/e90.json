@@ -1,11 +1,11 @@
 {
-  "_note": "Web research 2026-12-24, not tested on a car. No code list yet. Module file names were read in EdiabasLib's source and not seen on the car. No VINs here. Web research 2026-12-24, not tested on the car. Keywords are as forum lists give them; none is confirmed on a 2011 LCI 328i with halogen lights. Read each one in the car's own trace before changing it. No VINs here.",
+  "_note": "Fault codes were read on the car on 2026-12-27, reading only. Code meanings are likely, not confirmed. Everything about coding is still web research and not tried on the car.",
   "car": "e90",
   "year": 2011,
   "model": "328i",
   "engine": "N51",
-  "updated": "2026-12-24",
-  "tested_on_car": false,
+  "updated": "2026-12-27",
+  "tested_on_car": true,
   "status": {
     "confirmed_by_owner": [
       "2011 328i, N51, US car",
@@ -13,19 +13,22 @@
       "Cable is a K+DCAN cable with a mode button"
     ],
     "web_research_only": [
-      "Module names and jobs",
-      "Tire warning method and its odds"
+      "Tire warning method and its odds",
+      "Code meanings (matched by module type)"
     ],
-    "tried_on_car": [],
-    "next_step_at_car": "First read of every module, reading only"
+    "tried_on_car": [
+      "2026-12-27: black K+DCAN cable, 115200 baud, D-CAN; all 9 modules asked gave their fault list",
+      "2026-12-27: nothing cleared, coded or written"
+    ],
+    "next_step_at_car": "Check every brake light, fit the thermostat, then read again"
   },
   "ports": [
     {
       "name": "Dash 16-pin OBD-II, D-CAN",
       "reaches": [
-        "all modules (expected, not tested)"
+        "9 modules answered on 2026-12-27"
       ],
-      "note": "K+DCAN cable with pins 7 and 8 NOT joined: BimmerGeeks cable with its button out."
+      "note": "K+DCAN cable with pins 7 and 8 NOT joined. Worked with the black cable; the BimmerGeeks cable (button out) is not proven yet."
     }
   ],
   "engine_computer": {
@@ -42,38 +45,59 @@
   "modules": [
     {
       "name": "Engine computer",
-      "group_file": "D_MOTOR"
+      "group_file": "D_MOTOR",
+      "address": "12",
+      "answered": "2026-12-27"
+    },
+    {
+      "name": "Gearbox (automatic)",
+      "address": "18",
+      "answered": "2026-12-27"
     },
     {
       "name": "Car access (CAS)",
-      "group_file": "D_CAS"
+      "group_file": "D_CAS",
+      "address": "40",
+      "answered": "2026-12-27"
     },
     {
       "name": "Cluster",
-      "group_file": "D_KOMBI"
+      "group_file": "D_KOMBI",
+      "address": "60",
+      "answered": "2026-12-27"
     },
     {
       "name": "DSC",
-      "group_file": "D_DSC"
+      "group_file": "D_DSC",
+      "address": "29",
+      "answered": "2026-12-27"
     },
     {
       "name": "Airbag",
-      "group_file": "D_SIM"
+      "group_file": "D_SIM",
+      "address": "01",
+      "answered": "2026-12-27"
     },
     {
       "name": "Climate",
-      "group_file": "D_KLIMA"
+      "group_file": "D_KLIMA",
+      "address": "78",
+      "answered": "2026-12-27"
     },
     {
       "name": "Body module",
-      "group_file": "D_KBM"
+      "group_file": "D_KBM",
+      "address": "00",
+      "answered": "2026-12-27"
     },
     {
       "name": "Footwell and lights",
       "candidate_files": [
         "D_LM",
         "FRM_87"
-      ]
+      ],
+      "address": "72",
+      "answered": "2026-12-27"
     },
     {
       "name": "Fuel pump",
@@ -98,8 +122,7 @@
   "cable_voltage_is_fake": true,
   "kaizen": {
     "bridge_adds_dcan_framing": true,
-    "tested_against": "fake cable and simulated car only",
-    "first_read_confidence": "about 55%",
+    "tested_against": "the car, for identity and fault codes (2026-12-27); live values only on a simulated car",
     "fallback": "EdiabasLib EdiabasTest.exe",
     "writes": false,
     "bytelogger_supports_car": false
@@ -137,7 +160,277 @@
       ]
     }
   ],
-  "codes": [],
+  "codes": [
+    {
+      "code": "A8AE",
+      "meaning": "Likely: fog light, left",
+      "system": "footwell module",
+      "module": "72",
+      "check_first": "Stored and there right now (2026-12-27, status 64). See if the fog light works. The light works and is LED, so probably a false alarm",
+      "status": "64",
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
+    },
+    {
+      "code": "A8AF",
+      "meaning": "Likely: fog light, right",
+      "system": "footwell module",
+      "module": "72",
+      "check_first": "Stored and there right now (2026-12-27, status 64). See if the fog light works. The light works and is LED, so probably a false alarm",
+      "status": "64",
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
+    },
+    {
+      "code": "A8B6",
+      "meaning": "Likely: brake light, left",
+      "system": "footwell module",
+      "module": "72",
+      "check_first": "Stored, not there right now (2026-12-27, status 24). Have someone press the pedal and look. Bulbs and outer light replaced; probably left over from the old ones",
+      "status": "24",
+      "seen": "2026-12-27",
+      "note": "Bulbs and outer light replaced; probably left over from the old ones"
+    },
+    {
+      "code": "A8B1",
+      "meaning": "Likely: turn signal, front right",
+      "system": "footwell module",
+      "module": "72",
+      "check_first": "Stored, not there right now (2026-12-27, status 24). See if it blinks",
+      "status": "24",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "A8C4",
+      "meaning": "Likely: brake light, right (second one on US cars)",
+      "system": "footwell module",
+      "module": "72",
+      "check_first": "Stored, not there right now (2026-12-27, status 24). Have someone press the pedal and look. Bulbs and outer light replaced; probably left over from the old ones",
+      "status": "24",
+      "seen": "2026-12-27",
+      "note": "Bulbs and outer light replaced; probably left over from the old ones"
+    },
+    {
+      "code": "A8A8",
+      "meaning": "Likely: high beam, left",
+      "system": "footwell module",
+      "module": "72",
+      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works. The light works and is LED, so probably a false alarm",
+      "status": "64",
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
+    },
+    {
+      "code": "A8AB",
+      "meaning": "Likely: low beam, right",
+      "system": "footwell module",
+      "module": "72",
+      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works. The light works and is LED, so probably a false alarm",
+      "status": "64",
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
+    },
+    {
+      "code": "A8AA",
+      "meaning": "Likely: low beam, left",
+      "system": "footwell module",
+      "module": "72",
+      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works. The light works and is LED, so probably a false alarm",
+      "status": "64",
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
+    },
+    {
+      "code": "A8A9",
+      "meaning": "Likely: high beam, right",
+      "system": "footwell module",
+      "module": "72",
+      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works. The light works and is LED, so probably a false alarm",
+      "status": "64",
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
+    },
+    {
+      "code": "A554",
+      "meaning": "Likely: no sign of life from the phone module",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored and there right now (2026-12-27, status 60)",
+      "status": "60",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "A559",
+      "meaning": "Likely: switched power (terminal 30g_f) was cut off",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored, not there right now (2026-12-27, status 20). Battery voltage",
+      "status": "20",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "931A",
+      "meaning": "Likely: fuel level sensor, right",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored, not there right now (2026-12-27, status 21). Does the gauge read right?",
+      "status": "21",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "A3AE",
+      "meaning": "Likely: engine speed message missing",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored, not there right now (2026-12-27, status 20)",
+      "status": "20",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "A3B2",
+      "meaning": "Likely: ignition status message missing",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored, not there right now (2026-12-27, status 20)",
+      "status": "20",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "A550",
+      "meaning": "Likely: vehicle speed message missing",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored, not there right now (2026-12-27, status 20)",
+      "status": "20",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "A3BD",
+      "meaning": "Likely: no sign of life from the central gateway",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored, not there right now (2026-12-27, status 20)",
+      "status": "20",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "A3B6",
+      "meaning": "Likely: car access answer missing",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored, not there right now (2026-12-27, status 20)",
+      "status": "20",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "E107",
+      "meaning": "Likely: CAN bus off",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored, not there right now (2026-12-27, status 24)",
+      "status": "24",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "E104",
+      "meaning": "Likely: CAN low wire error",
+      "system": "instrument cluster",
+      "module": "60",
+      "check_first": "Stored, not there right now (2026-12-27, status 20)",
+      "status": "20",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "D35A",
+      "meaning": "Likely: ignition status message missing",
+      "system": "stability control",
+      "module": "29",
+      "check_first": "Stored, not there right now (2026-12-27, status 24)",
+      "status": "24",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "D358",
+      "meaning": "Likely: outside temperature and time message from the cluster missing",
+      "system": "stability control",
+      "module": "29",
+      "check_first": "Stored, not there right now (2026-12-27, status 24)",
+      "status": "24",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "D359",
+      "meaning": "Likely: mileage message from the cluster missing",
+      "system": "stability control",
+      "module": "29",
+      "check_first": "Stored, not there right now (2026-12-27, status 24)",
+      "status": "24",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "5DEC",
+      "meaning": "Likely: note: engine power reduction was active",
+      "system": "stability control",
+      "module": "29",
+      "check_first": "Stored, not there right now (2026-12-27, status 20)",
+      "status": "20",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "2EF4",
+      "meaning": "Likely: thermostat, mechanical",
+      "system": "engine computer",
+      "module": "12",
+      "check_first": "On the list, its test has not finished (2026-12-27, status 98). Replace the thermostat",
+      "status": "98",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "578E",
+      "meaning": "Likely: transmission fluid worn",
+      "system": "gearbox",
+      "module": "18",
+      "check_first": "Stored and there right now (2026-12-27, status 61). Plan a fluid service; probably a calculated wear counter",
+      "status": "61",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "C944",
+      "meaning": "Likely: bus wiring error",
+      "system": "airbag",
+      "module": "01",
+      "check_first": "Stored, not there right now (2026-12-27, status 20)",
+      "status": "20",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "93D2",
+      "meaning": "Likely: \"passenger airbag off\" light",
+      "system": "airbag",
+      "module": "01",
+      "check_first": "Stored, not there right now (2026-12-27, status 24). Is the airbag light on?",
+      "status": "24",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "C947",
+      "meaning": "Likely: bus communication error",
+      "system": "airbag",
+      "module": "01",
+      "check_first": "Stored, not there right now (2026-12-27, status 24)",
+      "status": "24",
+      "seen": "2026-12-27"
+    },
+    {
+      "code": "93C3",
+      "meaning": "Likely: passenger seat mat (senses if someone sits there)",
+      "system": "airbag",
+      "module": "01",
+      "check_first": "Stored, not there right now (2026-12-27, status 24). Is the airbag light on?",
+      "status": "24",
+      "seen": "2026-12-27"
+    }
+  ],
   "sources": [
     "https://github.com/uholeschak/ediabaslib",
     "https://www.bimmergeeks.net/support",
@@ -463,5 +756,12 @@
     "https://github.com/emdzej/ediabasx-docs-sgbd/blob/main/docs/sgbd/MSV80.md",
     "https://raw.githubusercontent.com/emdzej/ncsx/main/docs/STATUS.md",
     "https://bimmercode.app/faq/"
+  ],
+  "scans": [
+    {
+      "at": "2026-12-27 11:32",
+      "result": "29 codes from 9 of 9 modules, 8 there right now",
+      "read_only": true
+    }
   ]
 }

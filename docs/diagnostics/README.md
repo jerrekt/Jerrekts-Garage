@@ -2,13 +2,13 @@
 
 How to read faults, log data and change settings on the four cars, from one laptop. Written 2026-12-24.
 
-**Nothing on these pages has been tried on a car yet.** No cable has talked to a car; nothing has been read, coded, cleared or flashed. Everything about how a car answers is web research with its sources linked on each page. A page says "tried on the car" with a date once that changes.
+**Tried on a car so far: the E90's fault codes, read on 2026-12-27** ([e90.md](e90.md)). Nothing has been coded, cleared or flashed on any car. The other three cars are web research with sources linked on each page. A page says "tried on the car" with a date once that changes.
 
 ## Pages
 | Subject | Page | Data |
 |---|---|---|
 | Cables, sockets, drivers, laptop setup | [cables-and-laptop.md](cables-and-laptop.md) | |
-| The home-made program (read-only, unmerged) | [kaizen-program.md](kaizen-program.md) | |
+| The home-made program (read-only) | [kaizen-program.md](kaizen-program.md) | |
 | E36 M3 | [e36.md](e36.md) | [`e36.json`](../../data/diagnostics/e36.json) |
 | E46 330Ci | [e46.md](e46.md) | [`e46.json`](../../data/diagnostics/e46.json) |
 | E90 328i | [e90.md](e90.md) | [`e90.json`](../../data/diagnostics/e90.json) |
@@ -21,7 +21,7 @@ How to read faults, log data and change settings on the four cars, from one lapt
 | Cable | K+DCAN in K-line mode | K+DCAN in K-line mode | K+DCAN in D-CAN mode | ENET; one read-only try with K+DCAN is unproven |
 | Protocol | DS2, K-line | DS2, K-line | D-CAN | Ethernet (HSFZ) |
 | Engine computer | Replacement unit, version unknown; read its identity first | MS43 expected, not read | MSV80 by research, not read | MEVD17.2 by research, not read |
-| First job at the car | Meter the 20-pin adapter, then an identity read only | First scan: save everything, clear nothing | Read every module and the vehicle order, then the tire warning job | One read-only try; check recalls by VIN |
+| First job at the car | Meter the 20-pin adapter, then an identity read only | First scan: save everything, clear nothing | Faults read 2026-12-27; vehicle order next, then the tire warning job | One read-only try; check recalls by VIN |
 
 ## Rules for these pages
 - Each claim is one of: said by the owner, read off the laptop, or web research. Research keeps its source link.
