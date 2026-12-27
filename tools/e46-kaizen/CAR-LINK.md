@@ -21,7 +21,7 @@ Labels: **read** = read in source code or docs (source given). **tested (fake ca
 
 ## E90 328i (2011, N51, D-CAN)
 
-**First contact, 2026-12-27 (tried on the car):** with the black K+DCAN cable on COM4, 115200 baud, the engine computer (address 12) answered the probe's "who are you" with a complete, valid 35-byte telegram. No other module's result counts from that run: a bug in our port code stopped listening. Fixed the same day (`bridge/port.js`, echo recognised by content), and the fix has not been run on the car yet. The BimmerGeeks cable gave no echo and no answer in one earlier run on the buggy version, so that cable is still open.
+**First contact, 2026-12-27 (tried on the car):** with the black K+DCAN cable on COM4, 115200 baud, the engine computer (address 12) answered the probe's "who are you" with a complete, valid 35-byte telegram. That run heard nothing else because of a bug in our port code. A second run the same day got complete, valid answers from 12, 18, 40, 72 (footwell module), 00, 01 and 78; 29 said "wait" and 60 was not heard, because bytes only reached the program when one of its timers fired. Fixed in `bridge/port.js` (not yet run on the car). `Read E90 faults.cmd` reads stored faults with no BMW files (request 18 02 FF FF, not yet run on the car). The BimmerGeeks cable gave no echo and no answer in one earlier run on the buggy version, so that cable is still open.
 
 Cable: the black K+DCAN cable, switch left where it was, dash port. Ignition on, engine off.
 

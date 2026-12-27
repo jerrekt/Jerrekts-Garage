@@ -159,7 +159,8 @@ const raw=(port,o={})=>new Promise((ok,no)=>{ const r=http.request({host:'127.0.
       const p=new (steadyPort(SerialPortMock))({path:'/dev/fake',baudRate:115200,autoOpen:false}); await new Promise((ok,no)=>p.open(e=>e?no(e):ok()));
       p.port.drain=()=>new Promise(()=>{}); p.port.flush=()=>new Promise(()=>{}); const got=[]; p.on('data',d=>got.push(...d));
       await new Promise((ok,no)=>p.write(Buffer.from([1,2,3]),e=>e?no(e):p.drain(ok))); await new Promise(ok=>p.flush(ok)); await new Promise(r=>setTimeout(r,30));
-      A.deepEqual(got.slice(-3),[1,2,3]); await new Promise(ok=>p.close(ok)); }
+      A.deepEqual(got.slice(-3),[1,2,3]); A(p.ticker,'a ticker runs while the port is open'); await new Promise(ok=>p.close(ok)); A(!p.ticker,'and stops when it closes');
+      const bad=new (steadyPort(SerialPortMock))({path:'/dev/none',baudRate:115200,autoOpen:false}); await A.rejects(new Promise((ok,no)=>bad.open(e=>e?no(e):ok()))); A(!bad.ticker,'no ticker after a failed open'); }
     { const {realEngine}=require('./engine.js'); for(const probeAdapter of [false,true]){ const i=await (await realEngine({ecuPath:'.',interface:'kdcan',options:{port:'COM4',baudRate:9600,probeAdapter}})).makeIface(); A(Object.prototype.hasOwnProperty.call(i.transport.portClass.prototype,'drain'),'the engine uses the steady port'); } }
     { const wait=tel([0x83,0xF1,0x12,0x7F,0x1A,0x78]); const c=cable([[wait,wait,ans]]); A.deepEqual([...await F.transact(c,req,par)],ans,'"answer coming" telegrams are skipped'); }
     { const long=tel([0x80,0xF1,0x12,0x05,0x5A,1,2,3,4]); const c=cable([long]); A.deepEqual([...await F.transact(c,req,par)],long); }

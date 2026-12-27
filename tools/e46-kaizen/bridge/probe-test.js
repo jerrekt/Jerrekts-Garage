@@ -126,6 +126,12 @@ const refusal=(addr,code)=>withSum([0x83,0xF1,addr,0x7F,0x1A,code]);
   A.equal(P.summarize([{addr:0x12,label:'engine computer',talks:true,echoed:true,verdict:'refused'}])[0],'CABLE AND CAR TALK: 1 of 1 address answered (12 engine computer).');
   await A.rejects(P.within(20,'Sending',()=>{}),/Sending did not finish/); A.equal(await P.within(500,'x',ok=>ok(7)),7);
   { const f=fakeCable(a=>ident(a),{chunk:2}), r=await P.probeOne(f,0x72,FAST); A.equal(r.verdict,'answered'); A.equal(r.echoed,true); A(/Timing: +2 at \d+ ms/.test(P.describeResult(r).join('\n'))); }
+  // The second real run on the E90 (2026-12-27): every answer was whole but arrived after the wait had run out.
+  { const frm=[...Buffer.from('BCF1725A800000092410100632 0E605645201007200900130 90C32000414000000000000092062440000818930303932454730303039324547304631353041 5D'.replace(/ /g,''),'hex')], sent=[0x82,0x72,0xF1,0x1A,0x80,0x7F];
+    A.equal(frm.length,64); A.deepEqual([...P.wholeAnswer(frm,0x72)],frm); A.equal(P.wholeAnswer(frm,0x12),null); A.equal(P.wholeAnswer(frm.slice(0,-1),0x72),null); A.equal(P.wholeAnswer([...frm.slice(0,-1),0],0x72),null);
+    const wait=[0x83,0xF1,0x29,0x7F,0x1A,0x78,0xAE]; A.equal(P.wholeAnswer(wait,0x29),null,'"answer coming" is not an answer'); A.equal(P.wholeAnswer([...wait,...refusal(0x29,0x12)],0x29)[5],0x12);
+    let calls=0; const late={write:async()=>{},purge:async()=>{},read:async(n,ms)=>{ calls++; if(calls===1) return Uint8Array.from(sent.slice(0,4)); if(calls===2) return Uint8Array.from(sent.slice(4)); if(calls===3){ await sleep(ms+5); throw new Error('timed out'); } if(calls===4) return Uint8Array.from(frm); await sleep(ms); throw new Error('timed out'); }};
+    const r=await P.probeOne(late,0x72,FAST); A.equal(r.verdict,'answered'); A.equal(r.talks,true); A(P.summarize([r])[0].startsWith('CABLE AND CAR TALK')); }
   A.match(P.describeLines({dsr:true,cts:false,dcd:false}),/cable: yes\. Lines: DSR 1, CTS 0, DCD 0/); A.match(P.describeLines({dsr:false}),/cable: no /); A.match(P.describeLines(null),/could not be read/);
   { const f=fakeCable(a=>ident(a)), results=await P.runProbe(f,[0x12],{timing:FAST}); A.equal(results.length,1); A.equal(results[0].talks,true); }   // works with no "say"
 

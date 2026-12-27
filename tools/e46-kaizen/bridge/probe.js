@@ -16,7 +16,7 @@
 //
 // It needs no BMW module files (.prg). Framing comes from bmwfast.js.
 //
-// NOT TRIED ON A CAR YET (2026-12-25). Checked only against a fake cable in bridge/probe-test.js.
+// Tried on BJ's E90 on 2026-12-27: seven of nine modules answered; the reading bugs it showed are fixed here and in port.js.
 
 const fs=require('fs'), os=require('os'), path=require('path');
 const {telLength,checksum,transact}=require('./bmwfast.js');
@@ -27,7 +27,7 @@ const OPTION=0x80;            // "the identification block"
 const BAUD=115200;            // K+DCAN cable speed in D-CAN mode, 8 data bits, no parity, 1 stop bit
 
 // How long to wait. About 1.5 s per address in the worst normal case, so --all stays well under 20 s.
-const TIMING={stdMs:1200, endMs:20, nr78Ms:1500, nr78Retries:2};
+const TIMING={stdMs:1200, endMs:20, nr78Ms:3000, nr78Retries:3};
 const PAUSE_MS=150;           // rest between two addresses
 const QUIET_MS=60;            // after a bad answer, keep listening this long to show all of it
 
@@ -110,6 +110,19 @@ function classifyReply(telegram,addr){
   return {verdict:'unexpected',talks:true,data,ascii:[],notes};
 }
 
+// The last complete telegram from `addr` to us in these bytes, or null. "Answer coming" (7F xx 78) is not an answer.
+function wholeAnswer(bytes,addr){
+  let found=null;
+  for(let i=0;i+5<=bytes.length;){
+    const rest=bytes.slice(i), n=(rest[0]&0xC0)===0x80&&rest[1]===TESTER&&rest[2]===addr?telLength(rest):0;
+    if(!(n>=4)||rest.length<n+1||checksum(rest,n)!==rest[n]) { i++; continue; }
+    const tel=rest.slice(0,n+1), at=(tel[0]&0x3F)?3:4;
+    if(!(tel[at]===0x7F&&tel[at+2]===0x78)) found=Uint8Array.from(tel);
+    i+=n+1;
+  }
+  return found;
+}
+
 // Ask one address once. Never throws for "nothing came back"; the result says what happened.
 async function probeOne(transport,addr,timing){
   const par={...TIMING,...(timing||{})}, request=buildRequest(addr), sent=[...request,checksum(request,request.length)];
@@ -128,6 +141,8 @@ async function probeOne(transport,addr,timing){
   const rx=tr.seen.received;
   r.echoed=rx.length>=sent.length&&sent.every((v,i)=>rx[i]===v);
   r.raw=r.echoed?rx.slice(sent.length):rx.slice();
+  // The bytes decide, not the clock: a complete answer from this address with a right checksum counts, even if it came late.
+  if(!reply) reply=wholeAnswer(r.raw,addr);
   if(reply){ Object.assign(r,classifyReply(reply,addr)); return r; }
   const msg=String(error&&error.message||error);
   if(error.kind==='timeout') r.verdict=r.raw.length?'garbled':'silent';
@@ -347,7 +362,7 @@ async function main(argv){
   return code;
 }
 
-module.exports={within,TESTER,SERVICE,OPTION,BAUD,TIMING,ALL_ADDRESSES,ADDRESS_NOTE,CHECKLIST,USAGE,
+module.exports={openSerial,listPorts,isAddress,labelFor,hex2,stamp,REFUSAL_REASONS,within,wholeAnswer,TESTER,SERVICE,OPTION,BAUD,TIMING,ALL_ADDRESSES,ADDRESS_NOTE,CHECKLIST,USAGE,
   buildRequest,assertIsTheOneRequest,guardedTransport,asciiRuns,classifyReply,probeOne,describeResult,describeLines,summarize,runProbe,
   parseArgs,explainOpenError,logFileName,logText,portLines,hex,telLength};
 
