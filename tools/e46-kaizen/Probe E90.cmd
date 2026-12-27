@@ -10,9 +10,9 @@ if not exist bridge\node_modules\serialport (
 )
 node bridge\probe.js --list
 echo.
-rem COM11 is the BimmerGeeks cable on this laptop (button OUT for the E90). The black cable is COM4.
-set PORT=COM11
-set /p PORT=Which COM port is the cable on? Press Enter for COM11 (BimmerGeeks), or type COM4 (black cable): 
+rem COM4 is the black cable, the first one the E90 answered on (2026-12-27). COM11 is the BimmerGeeks cable (button OUT).
+set PORT=COM4
+set /p PORT=Which COM port is the cable on? Press Enter for COM4 (black cable), or type COM11 (BimmerGeeks): 
 set PORT=%PORT:"=%
 echo.
 node bridge\probe.js --port "%PORT%" --all

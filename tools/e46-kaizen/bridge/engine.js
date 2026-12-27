@@ -1,7 +1,7 @@
 // The two engines the bridge can run jobs on.
 //  real: EdiabasX (open-source engine, npm) running BMW's module files from a folder on this laptop.
 //  sim:  made-up modules and faults, for trying the page without a car. Always labelled SIMULATED.
-const fs=require('fs'), path=require('path'), CAR=require('../src/car.js');
+const fs=require('fs'), path=require('path'), CAR=require('../src/car.js'), {steadyPort}=require('./port.js');
 
 // Results cross to the page as JSON: bytes become hex text.
 const plain=sets=>(sets||[]).map(set=>set.map(r=>({name:r.name,type:r.type,value:r.value instanceof Uint8Array||Buffer.isBuffer(r.value)?Buffer.from(r.value).toString('hex').toUpperCase():typeof r.value==='bigint'?Number(r.value):r.value,unit:r.unit||''})));
@@ -19,10 +19,12 @@ async function realEngine(cfg){
   // On connect the library normally sends two test telegrams meant for a special adapter. A plain cable on a D-CAN car
   // should not get those, so "probeAdapter": false in the config builds the interface without that probe.
   // Leave the probe on for K-line cars (E46, E36): the library's K-line path relies on it.
-  async function makeIface(){ const o=cfg.options||{};
+  async function makeIface(){ const o=cfg.options||{}; let iface;
     if(cfg.interface==='kdcan'&&o.probeAdapter===false){ const {SerialInterface}=await import('@emdzej/ediabasx-interface-serial'), {NodeSerialTransport}=await import('@emdzej/ediabasx-interface-serial/node');
-      return new SerialInterface({port:o.port,baudRate:115200,dataBits:8,parity:'none',stopBits:1,timeoutMs:o.timeoutMs||5000,probeAdapterOnConnect:false,transport:new NodeSerialTransport()}); }
-    return createInterface(cfg.interface,o); }
+      iface=new SerialInterface({port:o.port,baudRate:115200,dataBits:8,parity:'none',stopBits:1,timeoutMs:o.timeoutMs||5000,probeAdapterOnConnect:false,transport:new NodeSerialTransport()}); }
+    else iface=createInterface(cfg.interface,o);
+    if(iface.transport&&iface.transport.portClass) iface.transport.portClass=steadyPort(iface.transport.portClass); // see port.js
+    return iface; }
   // Open the cable. Only kept once the connect worked, so a failed try is tried again next time.
   async function open(){ if(!cfg.makeInterface&&(!cfg.options||!cfg.options.port)) throw err('port','No cable port is set. Put "options": {"port": "COM4"} in bridge/config.json.');
     const iface=cfg.makeInterface?cfg.makeInterface():await makeIface(); addBmwFast(iface,cfg.log); // makeInterface: tests pass a fake cable
@@ -44,8 +46,10 @@ async function realEngine(cfg){
   // problem closes the port so the next try reopens it.
   async function guarded(fn){ try{ return await fn(); }catch(e){ loaded=null; if(portTrouble(e)||e.kind==='port') await close(); throw e; } }
   return {
+    makeIface,   // for the tests
     name:'EdiabasX', simulated:false,
     describe:()=>({ecuPath:cfg.ecuPath,ecuPathFound:fs.existsSync(cfg.ecuPath),fileCount:list().length,port:(cfg.options&&cfg.options.port)||'',interface:cfg.interface}),
+    makeIface,   // for the tests
     files:async()=>{ loaded=null; return list(); },   // the page lists files when it connects: identify modules afresh
     jobs:ecu=>guarded(async()=>{ await load(ecu); return jobList(); }),
     run:(ecu,job)=>guarded(async()=>{ if(CAR.jobClass(job)!=='read') throw err('blocked','Not a read job.'); await load(ecu);

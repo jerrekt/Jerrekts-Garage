@@ -125,6 +125,7 @@ const refusal=(addr,code)=>withSum([0x83,0xF1,addr,0x7F,0x1A,code]);
   { const s=P.summarize([{addr:0x12,label:'engine computer',talks:false,echoed:true,verdict:'garbled'}]).join('\n'); A(/^NO ANSWER/.test(s)); A(/garbled/.test(s)); }
   A.equal(P.summarize([{addr:0x12,label:'engine computer',talks:true,echoed:true,verdict:'refused'}])[0],'CABLE AND CAR TALK: 1 of 1 address answered (12 engine computer).');
   await A.rejects(P.within(20,'Sending',()=>{}),/Sending did not finish/); A.equal(await P.within(500,'x',ok=>ok(7)),7);
+  { const f=fakeCable(a=>ident(a),{chunk:2}), r=await P.probeOne(f,0x72,FAST); A.equal(r.verdict,'answered'); A.equal(r.echoed,true); A(/Timing: +2 at \d+ ms/.test(P.describeResult(r).join('\n'))); }
   A.match(P.describeLines({dsr:true,cts:false,dcd:false}),/cable: yes\. Lines: DSR 1, CTS 0, DCD 0/); A.match(P.describeLines({dsr:false}),/cable: no /); A.match(P.describeLines(null),/could not be read/);
   { const f=fakeCable(a=>ident(a)), results=await P.runProbe(f,[0x12],{timing:FAST}); A.equal(results.length,1); A.equal(results[0].talks,true); }   // works with no "say"
 
@@ -155,7 +156,7 @@ const refusal=(addr,code)=>withSum([0x83,0xF1,addr,0x7F,0x1A,code]);
   { const l=P.portLines([{path:'COM4',manufacturer:'FTDI',vendorId:'0403',productId:'6001'},{path:'COM1'}]); A(/COM4.*FTDI.*0403\/6001.*probably the K\+DCAN cable/.test(l[0])); A(/COM1.*unknown.*----\/----$/.test(l[1])); }
 
   // ---- the Windows starter
-  { const cmd=fs.readFileSync(path.join(__dirname,'..','Probe E90.cmd'),'utf8'); A(!/[^\r]\n/.test(cmd),'CRLF line ends'); A(cmd.includes('cd /d "%~dp0"')); A(cmd.includes('node bridge\\probe.js --list')); A(cmd.includes('set PORT=COM11')); A(/set \/p PORT=/.test(cmd)); A(cmd.includes('node bridge\\probe.js --port "%PORT%" --all')); A(cmd.includes("Jerrekt's Tuning.cmd")); A(/\r\npause\r\n$/.test(cmd)); }
+  { const cmd=fs.readFileSync(path.join(__dirname,'..','Probe E90.cmd'),'utf8'); A(!/[^\r]\n/.test(cmd),'CRLF line ends'); A(cmd.includes('cd /d "%~dp0"')); A(cmd.includes('node bridge\\probe.js --list')); A(/set PORT=COM4\b/.test(cmd)); A(/set \/p PORT=/.test(cmd)); A(cmd.includes('node bridge\\probe.js --port "%PORT%" --all')); A(cmd.includes("Jerrekt's Tuning.cmd")); A(/\r\npause\r\n$/.test(cmd)); }
 
   console.log('PROBE ALL PASS');
 })().catch(e=>{ console.error(e); process.exit(1); });

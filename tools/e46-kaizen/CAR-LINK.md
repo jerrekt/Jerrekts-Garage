@@ -2,7 +2,7 @@
 
 What the Kaizen bridge needs to talk to each of BJ's BMWs, and what was learned while building it. Vault twin: `projects/bmw-diagnostics-notes.md` in Mnemosyne.
 
-Labels: **read** = read in source code or docs (source given). **tested (fake cable)** = run here against a fake cable or simulated car. **guess** = not checked. Nothing here has been tried on a car yet (2026-12-24).
+Labels: **read** = read in source code or docs (source given). **tested (fake cable)** = run here against a fake cable or simulated car. **guess** = not checked. Only the E90 cable probe has been tried on a car (2026-12-27); everything else has not.
 
 ## All cars
 
@@ -21,7 +21,9 @@ Labels: **read** = read in source code or docs (source given). **tested (fake ca
 
 ## E90 328i (2011, N51, D-CAN)
 
-Cable: the BimmerGeeks K+DCAN cable as is (pins 7 and 8 not bridged), dash port. Ignition on, engine off.
+**First contact, 2026-12-27 (tried on the car):** with the black K+DCAN cable on COM4, 115200 baud, the engine computer (address 12) answered the probe's "who are you" with a complete, valid 35-byte telegram. No other module's result counts from that run: a bug in our port code stopped listening. Fixed the same day (`bridge/port.js`, echo recognised by content), and the fix has not been run on the car yet. The BimmerGeeks cable gave no echo and no answer in one earlier run on the buggy version, so that cable is still open.
+
+Cable: the black K+DCAN cable, switch left where it was, dash port. Ignition on, engine off.
 
 ```json
 { "ecuPath": "C:/EDIABAS/Ecu", "interface": "kdcan", "options": { "port": "COM4", "baudRate": 115200, "probeAdapter": false } }

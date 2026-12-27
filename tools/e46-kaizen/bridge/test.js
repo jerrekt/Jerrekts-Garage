@@ -149,6 +149,18 @@ const raw=(port,o={})=>new Promise((ok,no)=>{ const r=http.request({host:'127.0.
     const par={stdMs:120,endMs:20,nr78Ms:200,nr78Retries:3,echoMs:60}, req=[0x82,0x12,0xF1,0x1A,0x80,0x00], ans=tel([0x83,0xF1,0x12,0x5A,0x80,0x42]);
     { const c=cable([ans]); A.deepEqual([...await F.transact(c,req,par)],ans); A.deepEqual(c.written,[tel(req.slice(0,5))],'checksum is added, extra buffer bytes are not sent'); }
     { const c=cable([ans],{echo:false}); A.deepEqual([...await F.transact(c,req,par)],ans,'a cable that does not echo still works'); }
+    // The first real run on the E90 (2026-12-27): the echo came in two pieces with a long gap, then the engine computer's answer.
+    { const real=Buffer.from('9FF1125A80000007614362000E0000363720100702040000000000000000 00FFFFFF3E'.replace(/ /g,''),'hex'), sent=[0x82,0x12,0xF1,0x1A,0x80,0x1F];
+      const plan=[[0,sent.slice(0,4)],[150,sent.slice(4)],[180,[...real.subarray(0,9)]],[260,[...real.subarray(9)]]]; let t0=0,buf=[];
+      const c={write:async()=>{ t0=Date.now(); },purge:async()=>{ buf=[]; },read:async(n,ms)=>{ const end=Date.now()+ms; for(;;){ while(plan.length&&Date.now()-t0>=plan[0][0]) buf.push(...plan.shift()[1]); if(buf.length) return Uint8Array.from(buf.splice(0,n)); if(Date.now()>=end) throw new Error('timed out'); await new Promise(r=>setTimeout(r,3)); } }};
+      A.equal(real.length,35); A.deepEqual([...await F.transact(c,sent.slice(0,5),{...par,stdMs:1000})],[...real],'echo in pieces, then the answer'); }
+    // The port class: drain and flush never touch the driver (there they can hang), writes still go out.
+    { const {steadyPort}=require('./port.js'), {SerialPortMock}=require('serialport'); SerialPortMock.binding.createPort('/dev/fake',{echo:true,record:true});
+      const p=new (steadyPort(SerialPortMock))({path:'/dev/fake',baudRate:115200,autoOpen:false}); await new Promise((ok,no)=>p.open(e=>e?no(e):ok()));
+      p.port.drain=()=>new Promise(()=>{}); p.port.flush=()=>new Promise(()=>{}); const got=[]; p.on('data',d=>got.push(...d));
+      await new Promise((ok,no)=>p.write(Buffer.from([1,2,3]),e=>e?no(e):p.drain(ok))); await new Promise(ok=>p.flush(ok)); await new Promise(r=>setTimeout(r,30));
+      A.deepEqual(got.slice(-3),[1,2,3]); await new Promise(ok=>p.close(ok)); }
+    { const {realEngine}=require('./engine.js'); for(const probeAdapter of [false,true]){ const i=await (await realEngine({ecuPath:'.',interface:'kdcan',options:{port:'COM4',baudRate:9600,probeAdapter}})).makeIface(); A(Object.prototype.hasOwnProperty.call(i.transport.portClass.prototype,'drain'),'the engine uses the steady port'); } }
     { const wait=tel([0x83,0xF1,0x12,0x7F,0x1A,0x78]); const c=cable([[wait,wait,ans]]); A.deepEqual([...await F.transact(c,req,par)],ans,'"answer coming" telegrams are skipped'); }
     { const long=tel([0x80,0xF1,0x12,0x05,0x5A,1,2,3,4]); const c=cable([long]); A.deepEqual([...await F.transact(c,req,par)],long); }
     { const big=[0x80,0xF1,0x12,0x00,0x01,0x00,...Array(256).fill(7)]; const c=cable([tel(big)],{chunk:64}); A.equal((await F.transact(c,req,par)).length,263); }

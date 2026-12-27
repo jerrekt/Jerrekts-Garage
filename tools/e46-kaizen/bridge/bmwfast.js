@@ -6,7 +6,8 @@
 // ported from EdiabasLib (EdInterfaceObd.cs TransKwp2000 and EdInterfaceBase.cs
 // TelLengthBmwFast, GPL-3.0, github.com/uholeschak/ediabaslib).
 //
-// NOT TRIED ON A CAR YET (2026-12-24). Checked against a fake cable in bridge/test.js, and reviewed
+// First real answer from the E90's engine computer: 2026-12-27, through probe.js. The full engine has not run on a
+// car yet. Checked against a fake cable in bridge/test.js, and reviewed
 // line by line against EdiabasLib's stock-cable path.
 
 function telLength(b){ let n=b[0]&0x3F; if(n===0) return b[3]===0?((b[4]<<8)+b[5]+6):b[3]+4; return n+3; }
@@ -21,17 +22,12 @@ async function readUpTo(tr,n,ms){ const out=[], end=Date.now()+ms;
   return out; }
 
 async function transact(tr,request,par){
-  const req=Array.from(request); let pending=[], echoed=true, sent=null;
+  const req=Array.from(request); let pending=[], echoed=!req.length, sent=null;
   if(req.length){ // an empty request means "listen for one more answer" (EdInterfaceObd.cs TransKwp2000, sendDataLength==0)
     const n=telLength(req); if(!(n>=4&&n<=4096)) throw new Error('BMW-FAST: request length is wrong');
     const out=req.slice(0,n); if(out.length<n) throw new Error('BMW-FAST: request is shorter than its length byte says'); out.push(checksum(out,n)); sent=out;
     if(tr.purge) await tr.purge();
     await tr.write(Uint8Array.from(out));
-    const first=await readUpTo(tr,out.length,par.echoMs||100), isPrefix=first.every((v,i)=>v===out[i]);
-    if(isPrefix&&first.length===out.length){ /* echo, taken off */ }
-    else if(isPrefix&&first.length){ throw new Error('BMW-FAST: the cable repeated only part of the request ('+hex(first)+')'); }
-    else if(!first.length) echoed=false;
-    else { echoed=false; pending=first; } // no echo on this cable: these bytes are the answer
   }
   const take=async(k,ms)=>{ if(pending.length<k) pending.push(...await readUpTo(tr,k-pending.length,ms)); return pending.length>=k?pending.splice(0,k):null; };
   let waiting=false, nr78=0;
@@ -39,11 +35,12 @@ async function transact(tr,request,par){
     const head=await take(4,waiting?par.nr78Ms:par.stdMs);
     if(!head) throw timeoutError(waiting?'the module said "wait" and then went quiet':echoed?'no answer':'no answer, and the cable did not repeat the request. Is it plugged into the car with the ignition on?');
     if((head[0]&0xC0)!==0x80) throw new Error('BMW-FAST: answer does not start like a telegram ('+hex(head)+')');
-    const tailMs=Math.max(par.endMs+20,200);
+    const tailMs=Math.max(par.endMs+20,par.tailMs||1000);   // generous: on Windows the bytes of one telegram can reach us in pieces
     if((head[0]&0x3F)===0&&head[3]===0){ const len2=await take(2,tailMs); if(!len2) throw timeoutError('answer stopped in the header'); head.push(...len2); }
     const total=telLength(head), tail=await take(total-head.length+1,tailMs); if(!tail) throw timeoutError('answer stopped part way');
     const tel=[...head,...tail]; if(checksum(tel,total)!==tel[total]) throw new Error('BMW-FAST: checksum of the answer is wrong');
-    // A request is itself a valid telegram. If the cable's echo came late it must not be taken for the car's answer.
+    // The cable's echo is the request itself, a whole telegram, so it is recognised by content and not by when it
+    // arrives (first real run: the echo came in two pieces, 100 ms apart, and a timed check called it broken).
     if(sent&&!echoed&&tel.length===sent.length&&tel.every((v,i)=>v===sent[i])){ echoed=true; continue; }
     let len=tel[0]&0x3F, at=3; if(len===0){ len=tel[3]; at=4; }
     // 7F xx 78: "request received, answer coming". EdiabasLib accepts retries+1 of them, then hands the last one to the job.

@@ -27,7 +27,7 @@ const OPTION=0x80;            // "the identification block"
 const BAUD=115200;            // K+DCAN cable speed in D-CAN mode, 8 data bits, no parity, 1 stop bit
 
 // How long to wait. About 1.5 s per address in the worst normal case, so --all stays well under 20 s.
-const TIMING={echoMs:100, stdMs:1200, endMs:20, nr78Ms:1500, nr78Retries:2};
+const TIMING={stdMs:1200, endMs:20, nr78Ms:1500, nr78Retries:2};
 const PAUSE_MS=150;           // rest between two addresses
 const QUIET_MS=60;            // after a bad answer, keep listening this long to show all of it
 
@@ -76,12 +76,12 @@ function assertIsTheOneRequest(bytes,addr){
 // and (2) every byte sent and received is kept for the report.
 function guardedTransport(tr,addr){
   const want=buildRequest(addr), full=[...want,checksum(want,want.length)];
-  const seen={written:[],received:[]};
+  const seen={written:[],received:[],pieces:[],t0:0};
   return {seen,
     write:async data=>{ const got=Array.from(data||[]);
       if(got.length!==full.length||!full.every((v,i)=>got[i]===v)) throw new Error('Probe: refused to send '+(got.length?hex(got):'nothing')+'. This program only ever sends '+hex(full)+'.');
-      seen.written.push(...got); return tr.write(Uint8Array.from(got)); },
-    read:async(n,ms)=>{ const got=await tr.read(n,ms); if(got&&got.length) seen.received.push(...got); return got; },
+      seen.written.push(...got); seen.t0=Date.now(); return tr.write(Uint8Array.from(got)); },
+    read:async(n,ms)=>{ const got=await tr.read(n,ms); if(got&&got.length) { seen.received.push(...got); seen.pieces.push({at:Date.now()-seen.t0,n:got.length}); } return got; },
     purge:async()=>{ if(tr.purge) await tr.purge(); },
   };
 }
@@ -117,7 +117,7 @@ async function probeOne(transport,addr,timing){
   const r={addr,label:labelFor(addr),sent,wrote:false,echoed:false,raw:[],verdict:'silent',talks:false,ascii:[],notes:[]};
   let reply=null, error=null;
   try{ assertIsTheOneRequest(request,addr); reply=await transact(tr,request,par); }catch(e){ error=e; }
-  r.wrote=tr.seen.written.length>0;
+  r.wrote=tr.seen.written.length>0; r.pieces=tr.seen.pieces;
   if(error&&!(error.kind==='timeout'&&tr.seen.received.length===0)){
     // Something came back that was not a clean answer. Listen a little longer so the report shows all of it.
     for(let quietSince=Date.now(), stop=Date.now()+500; Date.now()<stop&&Date.now()-quietSince<QUIET_MS;){
@@ -146,6 +146,7 @@ function describeResult(r){
   L.push('  Sent:        '+(r.wrote?hex(r.sent):'nothing (the request did not go out)'));
   L.push('  Cable echo:  '+(r.echoed?'yes, the cable repeated the request':'no, the cable did not repeat the request'));
   L.push('  Raw reply:   '+(r.raw.length?hex(r.raw):'(nothing)'));
+  if(r.pieces&&r.pieces.length) L.push('  Timing:      '+r.pieces.map(p=>p.n+' at '+p.at+' ms').slice(0,12).join(', ')+(r.pieces.length>12?' ...':''));
   if(r.verdict==='answered'){
     L.push('  Verdict:     Answered ('+hex(r.data.slice(0,2))+' ... = "here is my identification", '+r.data.length+' bytes)');
     L.push('  Text found:  '+(r.ascii.length?r.ascii.map(s=>'"'+s+'"').join('  '):'(no readable text of 4 or more characters)'));
@@ -278,8 +279,8 @@ const within=(ms,what,start)=>new Promise((ok,no)=>{ const t=setTimeout(()=>no(n
 
 // Open the cable: 115200 8N1, DTR on, RTS off. Gives back the small set of calls transact() needs.
 async function openSerial(portName,say){
-  const {SerialPort}=require('serialport');
-  const port=new SerialPort({path:portName,baudRate:BAUD,dataBits:8,parity:'none',stopBits:1,rtscts:false,autoOpen:false});
+  const Port=require('./port.js').steadyPort(require('serialport').SerialPort);
+  const port=new Port({path:portName,baudRate:BAUD,dataBits:8,parity:'none',stopBits:1,rtscts:false,autoOpen:false});
   await within(8000,'Opening the port',(ok,no)=>port.open(e=>e?no(e):ok()));
   let buffer=[], waiting=null, broken=null;
   const wake=()=>{ if(waiting){ const w=waiting; waiting=null; clearTimeout(w.timer); w.go(); } };
@@ -290,7 +291,8 @@ async function openSerial(portName,say){
   try{ await within(3000,'Setting the lines',(ok,no)=>port.set({dtr:true,rts:false},e=>e?no(e):ok())); }
   catch(e){ if(say) say('Warning: could not set the DTR/RTS lines ('+e.message+'). Carrying on.'); }
   const tr={
-    write:data=>within(3000,'Sending',(ok,no)=>port.write(Buffer.from(data),e=>e?no(e):port.drain(e2=>e2?no(e2):ok()))),
+    // Do not wait long for the driver to say "sent": listen right away. The echo is the proof that it went out.
+    write:data=>new Promise((ok,no)=>{ const t=setTimeout(ok,100); port.write(Buffer.from(data),e=>{ clearTimeout(t); if(e) no(e); else ok(); }); }),
     // Give back up to n bytes as soon as any are there; if none arrive within ms, throw "timed out".
     read:async(n,ms)=>{
       if(!buffer.length&&!broken) await new Promise(go=>{ waiting={go,timer:setTimeout(()=>{ waiting=null; go(); },Math.max(1,ms))}; });
@@ -298,7 +300,7 @@ async function openSerial(portName,say){
       if(broken){ const e=broken; broken=null; throw e; }
       throw new Error('serial read timed out');
     },
-    purge:async()=>{ buffer=[]; await within(3000,'Clearing the port',ok=>port.flush(()=>ok())); buffer=[]; },
+    purge:async()=>{ buffer=[]; },   // bytes are taken in all the time, so this is everything there is
     // Input lines of the cable. EdiabasLib reads "ignition on" from DSR on wired cables.
     lines:()=>new Promise(ok=>{ const t=setTimeout(()=>ok(null),1000); port.get((e,s)=>{ clearTimeout(t); ok(e?null:s); }); }),
     close:()=>new Promise(ok=>{ const t=setTimeout(ok,1000); if(!port.isOpen){ clearTimeout(t); return ok(); } port.close(()=>{ clearTimeout(t); ok(); }); }),
