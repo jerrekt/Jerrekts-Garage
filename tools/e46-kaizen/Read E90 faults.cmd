@@ -15,6 +15,6 @@ set PORT=COM4
 set /p PORT=Which COM port is the cable on? Press Enter for COM4 (black cable), or type COM11 (BimmerGeeks): 
 set PORT=%PORT:"=%
 echo.
-node bridge\faults.js --port "%PORT%"
+node bridge\faults.js --port "%PORT%" && (echo. & node bridge\send.js)
 echo.
 pause

@@ -166,18 +166,20 @@
       "meaning": "Likely: fog light, left",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
+      "check_first": "Stored and there right now (2026-12-27, status 64). See if the fog light works. The light works and is LED, so probably a false alarm",
       "status": "64",
-      "seen": "2026-12-27"
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
     },
     {
       "code": "A8AF",
       "meaning": "Likely: fog light, right",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
+      "check_first": "Stored and there right now (2026-12-27, status 64). See if the fog light works. The light works and is LED, so probably a false alarm",
       "status": "64",
-      "seen": "2026-12-27"
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
     },
     {
       "code": "A8B6",
@@ -186,7 +188,8 @@
       "module": "72",
       "check_first": "Stored, not there right now (2026-12-27, status 24). Have someone press the pedal and look. Bulbs and outer light replaced; probably left over from the old ones",
       "status": "24",
-      "seen": "2026-12-27"
+      "seen": "2026-12-27",
+      "note": "Bulbs and outer light replaced; probably left over from the old ones"
     },
     {
       "code": "A8B1",
@@ -204,43 +207,48 @@
       "module": "72",
       "check_first": "Stored, not there right now (2026-12-27, status 24). Have someone press the pedal and look. Bulbs and outer light replaced; probably left over from the old ones",
       "status": "24",
-      "seen": "2026-12-27"
+      "seen": "2026-12-27",
+      "note": "Bulbs and outer light replaced; probably left over from the old ones"
     },
     {
       "code": "A8A8",
       "meaning": "Likely: high beam, left",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
+      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works. The light works and is LED, so probably a false alarm",
       "status": "64",
-      "seen": "2026-12-27"
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
     },
     {
       "code": "A8AB",
       "meaning": "Likely: low beam, right",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
+      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works. The light works and is LED, so probably a false alarm",
       "status": "64",
-      "seen": "2026-12-27"
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
     },
     {
       "code": "A8AA",
       "meaning": "Likely: low beam, left",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
+      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works. The light works and is LED, so probably a false alarm",
       "status": "64",
-      "seen": "2026-12-27"
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
     },
     {
       "code": "A8A9",
       "meaning": "Likely: high beam, right",
       "system": "footwell module",
       "module": "72",
-      "check_first": "Stored and there right now (2026-12-27, status 64). The light works and is LED, so probably a false alarm",
+      "check_first": "Stored and there right now (2026-12-27, status 64). Bulb-out check; LED bulbs can trip it while the light works. The light works and is LED, so probably a false alarm",
       "status": "64",
-      "seen": "2026-12-27"
+      "seen": "2026-12-27",
+      "note": "The light works and is LED, so probably a false alarm"
     },
     {
       "code": "A554",
