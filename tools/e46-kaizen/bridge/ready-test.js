@@ -1,4 +1,4 @@
-// node bridge/ready-test.js   Made-up answers in the standard OBD-II layout; not yet seen from a car.
+// node bridge/ready-test.js   Made-up answers in the standard OBD-II layout, the one the E90 used on 2026-12-27.
 const A=require('assert').strict, fs=require('fs'), path=require('path'), R=require('./ready.js'), {checksum}=require('./bmwfast.js');
 const sum=b=>[...b,checksum(b,b.length)], tel=(...d)=>sum([0x80+d.length,0xF1,0x12,...d]), T={stdMs:40,endMs:10,nr78Ms:40,tailMs:40}, sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function cable(car){ const f={writes:[],q:[]}; f.write=async d=>{ const b=Array.from(d); f.writes.push(b); f.q=[...b,...(car(b.slice(3,-1).map(x=>x.toString(16).padStart(2,'0')).join('')||'')||[])]; }; f.read=async(n,ms)=>{ if(!f.q.length){ await sleep(Math.min(ms,40)); throw new Error('timed out'); } return Uint8Array.from(f.q.splice(0,n)); }; f.purge=async()=>{ f.q=[]; }; return f; }

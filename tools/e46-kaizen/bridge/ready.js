@@ -8,7 +8,7 @@
 // request that clears codes (service 04) is not in the list, and every write to the cable is checked against it.
 //
 // A recorded E90 (EdiabasLib, BmwDeepObd/Xml/E90/obd.sim) answers OBD-II service 09 at this address with this same
-// framing, so these should work too. Services 01, 03, 07 and 0A have not been tried on a car yet.
+// framing, and all six questions were answered on the car on 2026-12-27.
 // The log stays on this computer; this check is never sent to the garage.
 const fs=require('fs'), path=require('path'), {checksum,transact}=require('./bmwfast.js'), P=require('./probe.js');
 const DME=0x12, TESTER=P.TESTER, TIMING={stdMs:2000,endMs:20,nr78Ms:3000,nr78Retries:5};
