@@ -273,21 +273,24 @@ function portLines(ports){
 }
 async function listPorts(){ const {SerialPort}=require('serialport'); return SerialPort.list(); }
 
+// A port call that never comes back must not hang the probe: give up after ms.
+const within=(ms,what,start)=>new Promise((ok,no)=>{ const t=setTimeout(()=>no(new Error(what+' did not finish within '+ms/1000+' s. Unplug the cable, plug it back in and try again.')),ms); start(v=>{ clearTimeout(t); ok(v); },e=>{ clearTimeout(t); no(e); }); });
+
 // Open the cable: 115200 8N1, DTR on, RTS off. Gives back the small set of calls transact() needs.
 async function openSerial(portName,say){
   const {SerialPort}=require('serialport');
   const port=new SerialPort({path:portName,baudRate:BAUD,dataBits:8,parity:'none',stopBits:1,rtscts:false,autoOpen:false});
-  await new Promise((ok,no)=>port.open(e=>e?no(e):ok()));
+  await within(8000,'Opening the port',(ok,no)=>port.open(e=>e?no(e):ok()));
   let buffer=[], waiting=null, broken=null;
   const wake=()=>{ if(waiting){ const w=waiting; waiting=null; clearTimeout(w.timer); w.go(); } };
   port.on('data',d=>{ buffer.push(...d); wake(); });
   port.on('error',e=>{ broken=e; wake(); });
   port.on('close',e=>{ if(!broken) broken=e||new Error('The port closed (cable unplugged?)'); wake(); });
   // Both lines in ONE call: serialport puts every line it is not told about back to its default.
-  try{ await new Promise((ok,no)=>port.set({dtr:true,rts:false},e=>e?no(e):ok())); }
+  try{ await within(3000,'Setting the lines',(ok,no)=>port.set({dtr:true,rts:false},e=>e?no(e):ok())); }
   catch(e){ if(say) say('Warning: could not set the DTR/RTS lines ('+e.message+'). Carrying on.'); }
   const tr={
-    write:data=>new Promise((ok,no)=>port.write(Buffer.from(data),e=>e?no(e):port.drain(e2=>e2?no(e2):ok()))),
+    write:data=>within(3000,'Sending',(ok,no)=>port.write(Buffer.from(data),e=>e?no(e):port.drain(e2=>e2?no(e2):ok()))),
     // Give back up to n bytes as soon as any are there; if none arrive within ms, throw "timed out".
     read:async(n,ms)=>{
       if(!buffer.length&&!broken) await new Promise(go=>{ waiting={go,timer:setTimeout(()=>{ waiting=null; go(); },Math.max(1,ms))}; });
@@ -295,7 +298,7 @@ async function openSerial(portName,say){
       if(broken){ const e=broken; broken=null; throw e; }
       throw new Error('serial read timed out');
     },
-    purge:async()=>{ buffer=[]; await new Promise(ok=>port.flush(()=>ok())); buffer=[]; },
+    purge:async()=>{ buffer=[]; await within(3000,'Clearing the port',ok=>port.flush(()=>ok())); buffer=[]; },
     // Input lines of the cable. EdiabasLib reads "ignition on" from DSR on wired cables.
     lines:()=>new Promise(ok=>{ const t=setTimeout(()=>ok(null),1000); port.get((e,s)=>{ clearTimeout(t); ok(e?null:s); }); }),
     close:()=>new Promise(ok=>{ const t=setTimeout(ok,1000); if(!port.isOpen){ clearTimeout(t); return ok(); } port.close(()=>{ clearTimeout(t); ok(); }); }),
@@ -305,7 +308,8 @@ async function openSerial(portName,say){
 }
 
 async function main(argv){
-  const lines=[], say=line=>{ lines.push(line); console.log(line); };
+  const lines=[]; let save=()=>{};
+  const say=line=>{ lines.push(line); save(); console.log(line); };   // saved first: a click in the window can freeze console output
   let o; try{ o=parseArgs(argv); }catch(e){ console.log(e.message); console.log(''); USAGE.forEach(l=>console.log(l)); return 2; }
   if(o.help){ USAGE.forEach(l=>console.log(l)); return 0; }
   if(o.list){
@@ -314,12 +318,14 @@ async function main(argv){
     return 0;
   }
   const started=new Date(), addrs=o.all?ALL_ADDRESSES.map(a=>a.addr):[o.addr];
-  let code=1, tr=null;
+  let code=1, tr=null, file=null;
+  const writeLog=()=>fs.writeFileSync(file,logText(lines,{when:started,command:'node bridge/probe.js '+argv.join(' ')}));
+  try{ const dir=path.join(__dirname,'logs'); fs.mkdirSync(dir,{recursive:true}); file=path.join(dir,logFileName(started)); save=()=>{ try{ writeLog(); }catch(e){} }; }catch(e){}
   try{
     say('E90 cable probe. Read-only: it only asks each control unit "who are you?" (1A 80).');
     say('Port '+o.port+', '+BAUD+' baud, 8 data bits, no parity, 1 stop bit, DTR on, RTS off.');
     if(o.all) say('Addresses: '+ADDRESS_NOTE+'.');
-    say('');
+    say('Takes about 15 seconds. Do not click inside this window while it runs: that freezes it. Esc releases it.'); say('');
     try{ tr=await openSerial(o.port,say); }
     catch(e){ say('NO ANSWER: '+explainOpenError(e,o.port)); return 2; }
     say(describeLines(await tr.lines())); say('');
@@ -332,16 +338,14 @@ async function main(argv){
       lines.push('','Serial ports seen:',...portLines(await listPorts()));
     }catch(e){}
     try{
-      const dir=path.join(__dirname,'logs'); fs.mkdirSync(dir,{recursive:true});
-      const file=path.join(dir,logFileName(started));
-      fs.writeFileSync(file,logText(lines,{when:started,command:'node bridge/probe.js '+argv.join(' ')}));
+      if(!file) throw new Error('the logs folder could not be made'); writeLog();
       console.log(''); console.log('Saved to '+file+' (send this file back if it did not work).');
     }catch(e){ console.log('Could not save the log: '+e.message); }
   }
   return code;
 }
 
-module.exports={TESTER,SERVICE,OPTION,BAUD,TIMING,ALL_ADDRESSES,ADDRESS_NOTE,CHECKLIST,USAGE,
+module.exports={within,TESTER,SERVICE,OPTION,BAUD,TIMING,ALL_ADDRESSES,ADDRESS_NOTE,CHECKLIST,USAGE,
   buildRequest,assertIsTheOneRequest,guardedTransport,asciiRuns,classifyReply,probeOne,describeResult,describeLines,summarize,runProbe,
   parseArgs,explainOpenError,logFileName,logText,portLines,hex,telLength};
 
