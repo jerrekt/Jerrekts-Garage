@@ -46,7 +46,8 @@ Neither needs a car, a cable or the engine. To see the Car tab with a made-up ca
 
 ## Linked to the garage
 - After a fault read the program saves a clean copy next to its log (`.scan.json`): codes, states and likely meanings only, no port, path, raw bytes or VIN.
-- `node tools/file_scan.js <that file>` puts it in the car's Diagnostics panel and history here, and prints the table for the private notes.
+- After a fault read the program shows the codes and asks whether to send them. Y puts them here with the computer's saved GitHub sign-in (`bridge/send.js`, or `Send scan to garage.cmd` later).
+- By hand: `node tools/file_scan.js <that file>` puts it in the car's Diagnostics panel and history here, and prints the table for the private notes.
 - The program's header links to the car here and to its private notes.
 
 ## Safety design

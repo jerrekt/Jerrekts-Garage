@@ -22,9 +22,11 @@ function clean(j){
 function file(scan,diag,log,note){
   const key=scan.date+' '+scan.time, all=scan.modules.flatMap(m=>m.codes.map(c=>({...c,m}))), ok=scan.modules.filter(m=>m.answered);
   const now=all.filter(c=>/(^|and )there right now$/.test(c.state)).length, sum=all.length+' codes from '+ok.length+' of '+scan.modules.length+' modules, '+now+' there right now';
-  const codes=(diag.codes||[]).filter(o=>!all.some(c=>o.code===c.code&&o.module===c.m.address));
-  for(const c of all){ const k=scan.car==='e90'?CHECKS.lookup(c.m.address,c.code):null;
-    codes.push({code:c.code,meaning:c.meaning?'Likely: '+c.meaning:'Meaning not found yet',system:c.m.name,module:c.m.address,check_first:[c.state[0].toUpperCase()+c.state.slice(1)+' ('+scan.date+', status '+c.status+')',k&&k.check].filter(Boolean).join('. '),status:c.status,seen:scan.date}); }
+  const before=diag.codes||[], newer=(diag.scans||[]).some(s=>s.at>key); if(newer) throw new Error('Scan file: the garage already has a newer read of this car');
+  // codes from an earlier read that a module no longer lists are gone; codes from other sources stay. A hand-written note stays with its code.
+  const codes=before.filter(o=>!(o.seen&&ok.some(m=>m.address===o.module))&&!all.some(c=>o.code===c.code&&o.module===c.m.address));
+  for(const c of all){ const note=(before.find(o=>o.code===c.code&&o.module===c.m.address)||{}).note, k=scan.car==='e90'?CHECKS.lookup(c.m.address,c.code):null;
+    codes.push({code:c.code,meaning:c.meaning?'Likely: '+c.meaning:'Meaning not found yet',system:c.m.name,module:c.m.address,check_first:[c.state[0].toUpperCase()+c.state.slice(1)+' ('+scan.date+', status '+c.status+')',k&&k.check,note].filter(Boolean).join('. '),status:c.status,seen:scan.date,...(note?{note}:{})}); }
   diag.codes=codes; diag.scans=[...(diag.scans||[]).filter(s=>s.at!==key),{at:key,result:sum,read_only:true}].sort((a,b)=>a.at<b.at?-1:1); diag.updated=diag.updated>scan.date?diag.updated:scan.date; diag.tested_on_car=true;
   const raw="Read with Jerrekt's Tuning "+key+': '+sum+'. Nothing cleared or coded.'+(note?' '+note:''), tag="Read with Jerrekt's Tuning "+key;
   const visit={date:scan.date,miles:null,raw,jobs:[{name:'Fault codes read, all modules ('+all.length+' codes)',system:'electrical',type:'diagnostic'}]}, at=log.visits.findIndex(v=>String(v.raw||'').startsWith(tag));
