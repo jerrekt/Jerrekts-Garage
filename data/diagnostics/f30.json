@@ -26,9 +26,9 @@
     {
       "name": "Dash 16-pin OBD-II, D-CAN pins 6 and 14",
       "reaches": [
-        "unknown on this car"
+        "likely all modules, not proven on this car"
       ],
-      "note": "One owner's 2017 440i answered on every module over D-CAN with ISTA. Interface not named. Worth a free try with a K+DCAN cable."
+      "note": "K+DCAN cable, button not pushed. EdiabasLib lists FTDI cables as D-CAN for F series; tester CAN ID 0x6F1, module address in the first data byte. Long answers may be cut off. Reading only."
     }
   ],
   "engine_computer": {
@@ -328,5 +328,13 @@
     "https://f30.bimmerpost.com/forums/showthread.php?p=30748289",
     "https://static.nhtsa.gov/odi/tsbs/2014/MC-10147706-9999.pdf",
     "https://bmwtechinfo.bmwgroup.com/tech_training_manual/ST1111%20N20%20Engine.pdf"
-  ]
+  ],
+  "first_test": {
+    "job": "G_ZGW STATUS_VIN_LESEN",
+    "then": [
+      "engine IDENT",
+      "FS_LESEN",
+      "STATUS_VCM_GET_FA (long answer)"
+    ]
+  }
 }

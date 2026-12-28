@@ -1,0 +1,298 @@
+{
+  "_note": "Web research 2026-12-24, not tested on the car. Names come from community lists; check each against what the coding tool shows for this car. Nothing here has been changed on the car.",
+  "car": "f30",
+  "model": "2013 328i M Sport",
+  "updated": "2026-12-24",
+  "tested_on_car": false,
+  "write_with": "BimmerCode (Kaizen stays read-only)",
+  "settings": [
+    {
+      "name": "Start-stop remembers your last choice",
+      "module": "FEM_BODY",
+      "section": "3023",
+      "change": "TCM_MSA_MEMORY = aktiv",
+      "needs": "Start-stop",
+      "risk": "comfort",
+      "sources": "guide, 2012 sheet, 2012 328i owner",
+      "note": "Only works if \"off by default\" is not set. Comes back on in Eco Pro"
+    },
+    {
+      "name": "Start-stop off at every start",
+      "module": "FEM_BODY",
+      "section": "3023",
+      "change": "TCM_MSA_DEFAULT_OFF = aktiv",
+      "needs": "Start-stop",
+      "risk": "comfort",
+      "sources": "guide, 2012 sheet, 2012 328i owner",
+      "note": "Pick this or the one above"
+    },
+    {
+      "name": "Hold the key's lock button to close windows and sunroof",
+      "module": "FEM_BODY",
+      "section": "3053",
+      "change": "KOMFORTSCHLIESSUNG_FB = aktiv",
+      "needs": "",
+      "risk": "pinch",
+      "sources": "guide, 2012 sheet",
+      "note": "Watch the windows while they close"
+    },
+    {
+      "name": "Mirrors fold when you lock",
+      "module": "FEM_BODY",
+      "section": "3110",
+      "change": "ASP_BEIKLAPPEN_BEI_KOMFORTSCHLIESSEN = aktiv",
+      "needs": "Power-folding mirrors",
+      "risk": "comfort",
+      "sources": "guide, 2012 sheet, 2012 328i owner",
+      "note": "Needs the row above for the key"
+    },
+    {
+      "name": "Mirrors unfold when you unlock",
+      "module": "FEM_BODY",
+      "section": "3110",
+      "change": "ASP_AUSKLAPPEN_NACH_KOMFORTSCHLIESSEN = aktiv",
+      "needs": "Power-folding mirrors",
+      "risk": "comfort",
+      "sources": "guide, 2012 sheet",
+      "note": ""
+    },
+    {
+      "name": "Shorter hold before the windows close",
+      "module": "FEM_BODY",
+      "section": "3053",
+      "change": "KOMFORT_SCHLIESSEN = 0A (1 s); stock 0F (1.5 s)",
+      "needs": "Comfort closing on",
+      "risk": "pinch",
+      "sources": "guide, 2013 thread",
+      "note": "No test report. At 00 a quick press may close the windows"
+    },
+    {
+      "name": "Doors unlock when the car is switched off",
+      "module": "FEM_BODY",
+      "section": "3040",
+      "change": "CLM_UNLOCK_KL15OFF_AFTER_PIA_AUTO_LOCK = aktiv",
+      "needs": "",
+      "risk": "security",
+      "sources": "2012 sheet, M2 sheet",
+      "note": ""
+    },
+    {
+      "name": "Windows keep going up after a door opens",
+      "module": "FEM_BODY and REM",
+      "section": "3050",
+      "change": "FH_TUERAUF_STOP_MAUT = nicht_aktiv",
+      "needs": "",
+      "risk": "pinch",
+      "sources": "guide, 2012 sheet",
+      "note": ""
+    },
+    {
+      "name": "Climate remembers on or off",
+      "module": "IHKA",
+      "section": "3002",
+      "change": "MEMORY_OFF = aktiv",
+      "needs": "",
+      "risk": "comfort",
+      "sources": "guide only",
+      "note": ""
+    },
+    {
+      "name": "Climate remembers recirculation",
+      "module": "IHKA",
+      "section": "3003",
+      "change": "MEMORY_UMLUFT = aktiv",
+      "needs": "",
+      "risk": "comfort",
+      "sources": "guide only",
+      "note": "Windows may fog"
+    },
+    {
+      "name": "Mirrors unfold at a lower speed",
+      "module": "FEM_BODY",
+      "section": "3110",
+      "change": "ASP_GESCHWINDIGKEIT_AUTO_AUSKLAPPEN = 14 (20 km/h); stock 28",
+      "needs": "Power-folding mirrors",
+      "risk": "comfort",
+      "sources": "guide, 2012 sheet",
+      "note": ""
+    },
+    {
+      "name": "Lock and unlock beep",
+      "module": "HU_CIC",
+      "section": "3000",
+      "change": "ACOUSTICAL_LOCK_CONFIRM = aktiv",
+      "needs": "Factory alarm",
+      "risk": "comfort",
+      "sources": "guide, BimmerCode",
+      "note": "Adds the iDrive checkbox"
+    },
+    {
+      "name": "More one-touch turn signal blinks",
+      "module": "FEM_BODY",
+      "section": "3060",
+      "change": "BLINKZYKLEN_ANZAHL_TIPP = blinks minus 1; stock 02",
+      "needs": "",
+      "risk": "lighting",
+      "sources": "guide only",
+      "note": "Not on BimmerCode's list"
+    },
+    {
+      "name": "Driver seat slides back to get in",
+      "module": "SM2",
+      "section": "3000",
+      "change": "EINAUSSTIEGSHILFE = Modus_FA_SLV",
+      "needs": "Power memory seats",
+      "risk": "comfort",
+      "sources": "guide, M2 sheet",
+      "note": "Check the room behind the seat"
+    },
+    {
+      "name": "Headlight washers less often",
+      "module": "FEM_BODY",
+      "section": "3080",
+      "change": "WW_ANZAHL_WASCHBET_ZUR_SRA; stock 10 washes",
+      "needs": "Headlight washers",
+      "risk": "comfort",
+      "sources": "guide, 2012 sheet",
+      "note": ""
+    },
+    {
+      "name": "Digital speed in the trip computer",
+      "module": "KOMBI",
+      "section": "3000",
+      "change": "BC_DIGITAL_V = aktiv",
+      "needs": "",
+      "risk": "comfort",
+      "sources": "guide only",
+      "note": "Not first: a 2013 5 Series lost its gauges coding this until an app update"
+    },
+    {
+      "name": "Power and torque gauges in iDrive",
+      "module": "HU_CIC",
+      "section": "3000",
+      "change": "EFF_DYN_SPORT_CID = aktiv",
+      "needs": "CIC or NBT iDrive",
+      "risk": "distraction",
+      "sources": "guide only",
+      "note": "Factory with navigation Professional"
+    },
+    {
+      "name": "Sport+ mode",
+      "module": "ICM",
+      "section": "3000",
+      "change": "IcmKod_B_Sportlenkung = verbaut, plus a cluster change",
+      "needs": "Mode switch",
+      "risk": "safety",
+      "sources": "forum, seller blog",
+      "note": "Press the mode switch first, the car may already have it"
+    },
+    {
+      "name": "Sport automatic shifting",
+      "module": "EGS",
+      "section": "3000",
+      "change": "Sportschalter and Sportschalter_alt = aktiv",
+      "needs": "Automatic gearbox",
+      "risk": "driveline",
+      "sources": "forum, seller blog",
+      "note": "Harsh kick at full throttle in Sport"
+    },
+    {
+      "name": "Startup disclaimer off",
+      "module": "HU_CIC or HU_NBT",
+      "section": "3001",
+      "change": "LEGAL_DISCLAIMER_TIME = kein_ld",
+      "needs": "CIC or NBT iDrive",
+      "risk": "comfort",
+      "sources": "2012 sheet, X5 sheet, 2012 328i owner",
+      "note": ""
+    },
+    {
+      "name": "Camera and parking disclaimer off",
+      "module": "HU_CIC or HU_NBT",
+      "section": "3001",
+      "change": "MACRO_CAM_LEGALDISCLAIMER = kein_ld",
+      "needs": "Camera or sensors",
+      "risk": "comfort",
+      "sources": "guide, 2012 sheet, 2012 328i owner",
+      "note": ""
+    },
+    {
+      "name": "Volume kept at startup",
+      "module": "HU_CIC",
+      "section": "3002",
+      "change": "VOL_MAX_ON = 32; stock 19",
+      "needs": "CIC iDrive",
+      "risk": "comfort",
+      "sources": "guide only",
+      "note": ""
+    },
+    {
+      "name": "Bluetooth music streaming",
+      "module": "Vehicle order",
+      "section": "-",
+      "change": "6NH changed to 6NK, then recode Combox and head unit",
+      "needs": "CIC with Combox",
+      "risk": "comfort",
+      "sources": "guide, CIC owner",
+      "note": "Try BimmerCode's own switch first"
+    },
+    {
+      "name": "M Performance logo in the cluster",
+      "module": "KOMBI",
+      "section": "3000",
+      "change": "BMW_LOGO = mpm",
+      "needs": "",
+      "risk": "cosmetic",
+      "sources": "guide",
+      "note": "One F30 owner saw no change"
+    }
+  ],
+  "leave_alone": [
+    {
+      "name": "Side markers off",
+      "why": "Removes a US-market light"
+    },
+    {
+      "name": "Flashing brake lights",
+      "why": "Safety light; California rule not read"
+    },
+    {
+      "name": "Rear fog lamps",
+      "why": "US cars may lack the bulbs and wiring"
+    },
+    {
+      "name": "Start without the brake pedal",
+      "why": "Safety interlock; the guide lists it untested"
+    },
+    {
+      "name": "Seatbelt reminder",
+      "why": "Airbag module"
+    },
+    {
+      "name": "Video while driving",
+      "why": "California Vehicle Code 27602"
+    },
+    {
+      "name": "Launch control",
+      "why": "Parameter name disputed; high driveline stress"
+    },
+    {
+      "name": "Speed correction off",
+      "why": "Display stops matching cruise control"
+    },
+    {
+      "name": "Head-unit screen size values",
+      "why": "Wrong ones gave no picture or dead radio buttons"
+    },
+    {
+      "name": "Fog lights with high beam, tail lights with daytime lights, brighter angel eyes",
+      "why": "Exterior lighting; the law was not read"
+    }
+  ],
+  "sources": [
+    "https://www.slideshare.net/slideshow/f30codingreferenceguidev17pdf/252684326",
+    "https://docs.google.com/spreadsheets/d/1G_C7954Z4094jLdbR0QjqXQYY6w6-rToothcTUPb5Fs/edit",
+    "https://f30.bimmerpost.com/forums/showthread.php?p=12038398",
+    "https://bimmercode.app/cars/f30"
+  ]
+}
